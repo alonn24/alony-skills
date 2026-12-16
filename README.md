@@ -4,7 +4,7 @@ Alon's agent skills, one folder per skill under `skills/`.
 
 | Skill | What it does |
 |---|---|
-| [orchestrate-feature-team](skills/orchestrate-feature-team/README.md) | Runs a committed plan with a team of background subagents you describe, keeps an execution audit, and shows the run on a live "Team office" page |
+| [orchestrate-feature-team](skills/orchestrate-feature-team/README.md) | Runs a committed plan with a team of background subagents picked for the plan (or named by you), keeps an execution audit, and shows the run on a live "Team office" page |
 
 ## Install
 

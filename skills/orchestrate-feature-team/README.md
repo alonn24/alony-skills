@@ -11,17 +11,28 @@ Runs a committed plan with a team of background subagents. The orchestrator brie
 **Builds on** `superpowers:subagent-driven-development`, with these differences:
 
 - Product and UX decisions go to you as a question with 2-4 options. Technical choices are ruled on and logged.
-- Roles persist across rounds: the engineer and QA are resumed, not respawned.
+- The team is picked per plan, and roles persist across rounds: builders and QA are resumed, not respawned.
 - The plan is committed first, and the build waits for your explicit "go".
 - Git stays conservative: no push, merge or force-push unless you ask, and teammates stage explicit paths only.
 
-**Flow:** engineer → reviewer (read-only) → engineer fixes → designer pass 1 → fixes → polish rounds → designer pass 2 → QA once, last → final verification → report.
+**Flow:** build (engineer, plus DBA and DevOps when needed) → reviewer (read-only) → builders fix → designer passes and polish (UI only) → QA once, last (if on the team) → final verification → report.
 
 **Audit:** a `<plan>.audit.md` file next to the plan holds the rules in force, the timeline, the pending list and a handoff log. After every return the orchestrator re-runs the cheap gates (git log/status, type check, unit suite, line caps) and keeps three separate lists: *Verified by me*, *Reported only*, *Not run by anyone*.
 
 ## Your team
 
-Describe the team you want and the orchestrator sets it up: "add a security reviewer", "no designer this time", "two engineers: API and web". With no description you get the default roster: orchestrator, engineer, reviewer, designer and QA. You can change the roster mid-run.
+Name the roles you want and that is the team ("add a security reviewer", "two engineers: API and web"). If you don't, the orchestrator picks from this list by what the plan changes:
+
+| Role | On the team when |
+|---|---|
+| Engineer | Always |
+| Reviewer | Always (style and security) |
+| Designer | The plan changes UI |
+| QA | There is behavior to test end to end |
+| DBA | The plan changes the schema, migrations, queries or data |
+| DevOps | The plan changes infra, CI, deploy or environment config |
+
+The plan lists the chosen roles with a reason for each, and the skipped ones with why, so your "go" approves the team too. The DBA and DevOps build their own parts like the engineer: in parallel, or first when the engineer depends on their change. The reviewer reviews everyone's work. You can change the team mid-run.
 
 ## Team office
 
@@ -59,7 +70,7 @@ Start from [`assets/team.template.json`](assets/team.template.json); [`assets/te
 | `missions[]` | `id`, `title`, `owner`, `state` (`queued` / `working` / `waiting` / `blocked` / `done`), `since`, optional `waitingOn`, `note`, `bounces` |
 | `messages[]` | `[time, from, to, text]` |
 
-All times are ISO 8601. The ids `orch`, `eng`, `rev`, `des` and `qa` have their own pixel-art look; any other id gets a generic one with `role` as its name.
+All times are ISO 8601. The ids `orch`, `eng`, `rev`, `des`, `qa`, `dba` and `ops` have their own pixel-art look; any other id gets a generic one with `role` as its name.
 
 ## Files
 
