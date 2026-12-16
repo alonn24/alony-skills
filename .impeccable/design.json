@@ -4,32 +4,64 @@
   "title": "Design System: Team office",
   "extensions": {
     "shadows": [
-      { "name": "ring-selected", "value": "0 0 0 1px #16181d", "purpose": "Selected desk." },
-      { "name": "ring-bottleneck", "value": "0 0 0 1px #d1344b", "purpose": "Bottleneck desk." },
-      { "name": "flash-changed", "value": "0 0 0 4px #dcdcfb", "purpose": "Desk whose data just changed; fades over 1.6s." }
+      {
+        "name": "frame",
+        "value": "four 4px zero-blur box-shadows",
+        "purpose": "Stepped pixel frame with notched corners."
+      },
+      {
+        "name": "ring-bottleneck",
+        "value": "frame in #ff4d6d",
+        "purpose": "Bottleneck desk."
+      }
     ],
     "motion": [
-      { "name": "ease-out-expo", "value": "cubic-bezier(.16,1,.3,1)", "purpose": "Changed-desk flash." },
-      { "name": "typing", "value": "0.5s steps(1) infinite", "purpose": "Two-frame pixel typing loop while working." },
-      { "name": "spinner", "value": "0.9s steps(1) infinite", "purpose": "Three-square pixel spinner in the working chip." }
+      {
+        "name": "typing",
+        "value": "0.5s steps(1) infinite",
+        "purpose": "Two-frame pixel typing loop while working."
+      },
+      {
+        "name": "spinner",
+        "value": "0.9s steps(1) infinite",
+        "purpose": "Three-square pixel spinner in the working chip."
+      },
+      {
+        "name": "toast-in",
+        "value": "steps()",
+        "purpose": "Achievement toast slide-in."
+      }
     ],
-    "breakpoints": [ { "name": "stack", "value": "980px" }, { "name": "phone", "value": "640px" } ]
+    "breakpoints": [
+      {
+        "name": "stack",
+        "value": "980px"
+      },
+      {
+        "name": "phone",
+        "value": "640px"
+      }
+    ]
   },
-  "components": [
-    { "name": "State chip (working)", "kind": "chip", "refersTo": "chip-working", "description": "Working state with pixel spinner.",
-      "html": "<span class=\"ds-chip\"><span class=\"ds-spin\"><i></i><i></i><i></i></span>Working</span>",
-      "css": ".ds-chip{display:inline-flex;align-items:center;gap:6px;font:600 11.5px system-ui,sans-serif;padding:2px 8px 2px 7px;border-radius:99px;background:#e7f6ed;color:#126b38}.ds-spin{display:inline-grid;grid-template-columns:repeat(3,3px);gap:1.5px}.ds-spin i{width:3px;height:3px;background:currentColor;opacity:.25;animation:ds-s .9s steps(1) infinite}.ds-spin i:nth-child(2){animation-delay:.3s}.ds-spin i:nth-child(3){animation-delay:.6s}@keyframes ds-s{0%,33%{opacity:1}34%,100%{opacity:.25}}" },
-    { "name": "Bottleneck alert", "kind": "custom", "refersTo": "alert-bottleneck", "description": "Strip naming the bottleneck and who waits on it.",
-      "html": "<div class=\"ds-alert\"><span><b>Bottleneck: Engineer.</b> QA and Reviewer are waiting on it, 1h 18m combined.</span><button class=\"ds-alert-btn\">Show desk</button></div>",
-      "css": ".ds-alert{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;background:#fde9ec;color:#a3192e;border:1px solid #f6c7cf;font:14px system-ui,sans-serif}.ds-alert span{flex:1}.ds-alert-btn{background:#fff;border:1px solid currentColor;color:inherit;border-radius:7px;padding:4px 10px;font:500 12.5px system-ui,sans-serif;cursor:pointer}.ds-alert-btn:focus-visible{outline:2px solid #5b5bd6;outline-offset:2px}" }
-  ],
+  "components": [],
   "narrative": {
-    "northStar": "The Quiet Team Floor",
-    "keyCharacteristics": ["A dark ink header band holds the title, the tabs and the freshness indicator. Everything below it is light.", "Pixel figures are drawn as crisp SVG rects on a 20×18 grid, with a different shirt colour and accessory per role.", "Tabular numerals everywhere, because durations and clock times update live."],
+    "northStar": "The Game HUD",
+    "keyCharacteristics": [
+      "Night-indigo ground, stepped 4px pixel frames, Silkscreen at 8px and 16px.",
+      "Pixel figures per role on character cards.",
+      "Cyan is reserved for achievement toasts."
+    ],
     "rules": [
-      { "name": "The State Triplet Rule", "body": "Each state colour comes as a solid (dots, bars, arrows), a tinted background (chips, columns, alerts) and a dark ink (text on the tint). Never put state text in the solid colour.", "section": "colors" },
-      { "name": "The One Red Rule", "body": "Blocked red marks only the bottleneck, waits longer than 10 minutes, and blocked agents. If more than one thing is red, the alert stops meaning anything.", "section": "colors" },
-      { "name": "The Border-Or-Ring Rule", "body": "A surface declares its elevation once, with a hairline border. There are no soft drop shadows under cards.", "section": "elevation" }
+      {
+        "name": "The Cyan Rule",
+        "body": "Cyan belongs to achievements only.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Red Rule",
+        "body": "Red marks only the bottleneck, long waits and blocked agents.",
+        "section": "colors"
+      }
     ]
   }
 }

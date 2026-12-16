@@ -30,7 +30,7 @@ The orchestrator is the only writer of `team.js`, which it rewrites on every dis
 
 ## Brand Commitments
 
-Pinned by Alon: a calm, professional work tool. The only playfulness is small pixel-art figures for the team members.
+Pinned by Alon (overrides the earlier "calm tool" pin): a dark pixel-art game HUD, gamy and visually special. Characters at desks, chunky pixel frames, achievement toasts. No XP bars, quest log or sound. The bottleneck still wins attention.
 
 ## Product Principles
 

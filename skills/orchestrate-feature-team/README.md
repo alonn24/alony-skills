@@ -40,7 +40,7 @@ The orchestrator never edits the page's data by hand. It calls [`scripts/team.mj
 
 No server is needed. `team.js` is plain JSON behind one prefix, `window.TEAM = { ... };`. Browsers won't let a page opened from disk read a JSON file, but they do let it load a script, so the page reloads `team.js` as a script every 2 seconds and redraws when it changed.
 
-**Office**: each teammate at a desk with their current mission, arrows for who is waiting on whom, and a red banner naming the bottleneck. Click a desk for its mission log and messages. This is the screenshot at the top.
+**Office**: each teammate at a desk with their current mission, arrows for who is waiting on whom, and a red banner naming the bottleneck. It is drawn as a dark pixel-art game HUD, and achievement toasts pop up when a mission lands first try, a teammate finishes, or a bottleneck clears. Click a desk for its mission log and messages. This is the screenshot at the top.
 
 Each desk also shows the teammate's model, thinking effort and tokens used so far; the header shows the run's total tokens.
 

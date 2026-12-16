@@ -15,7 +15,7 @@ Constraints: one static HTML file opened from disk (file://), no server, no exte
 
 THESIS: The team is a party in a game HUD: a dark pixel world where each teammate is a character card and the run's events land as achievements. It refuses the calm admin dashboard it used to be, and it refuses a full game costume that hides the task: the shell stays a working tool with standard tabs, cards and lists.
 
-OWN-WORLD: Deep night-indigo ground (#121027), panels one step lighter with chunky stepped pixel borders (notched 4px corners, a lit top edge, a dark bottom edge). Pixelify Sans, embedded, for headings, labels and every number; system sans for sentences. State colours brightened for the dark: green working, amber waiting, red blocked, slate idle, blue done; cyan belongs to achievements only.
+OWN-WORLD: Deep night-indigo ground (#121027), panels one step lighter with chunky stepped pixel borders (notched 4px corners, a lit top edge, a dark bottom edge). Silkscreen (Pixelify Sans rejected: its "5" reads as "S"), embedded, for headings, labels and every number; system sans for sentences. State colours brightened for the dark: green working, amber waiting, red blocked, slate idle, blue done; cyan belongs to achievements only.
 
 STORY: The viewer sees the bottleneck banner, finds the red-framed character card and the waiting arrows, reads model, effort and tokens on each card, opens a teammate for missions and messages, and watches achievements pop as missions close.
 
