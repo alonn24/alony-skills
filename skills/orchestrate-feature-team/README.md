@@ -36,7 +36,9 @@ The plan lists the chosen roles with a reason for each, and the skipped ones wit
 
 ## Team office
 
-At setup the orchestrator copies the Team office page next to your plan, creates `<plan>.team.json` from [`assets/team.template.json`](assets/team.template.json), starts a local server and gives you the link. It then rewrites the state file at every dispatch, return and message, and the page picks up changes every 2 seconds.
+At setup the orchestrator puts the page and a `team.json` state file (from [`assets/team.template.json`](assets/team.template.json)) in a temp folder, `$TMPDIR/team-office/<plan-name>/`, so nothing lands in your repo. It starts a local server on that folder, gives you the link and offers to open it in your browser. It then rewrites `team.json` at every dispatch, return and message.
+
+The page re-reads `team.json` every 2 seconds and redraws when it changes. That read needs the local server: browsers block it for a file opened straight from disk.
 
 **Office**: each teammate at a desk with their current mission, arrows for who is waiting on whom, and a red banner naming the bottleneck. Click a desk for its mission log and messages. This is the screenshot at the top.
 
@@ -55,8 +57,9 @@ Open `assets/team-view.html` directly to see the built-in sample data.
 To watch a run by hand, serve a folder that holds both the page and a state file:
 
 ```sh
-python3 -m http.server
-# open http://localhost:8000/team-view.html?src=plan.team.json
+python3 -m http.server --bind 127.0.0.1
+# open http://localhost:8000/team-view.html          (reads team.json)
+# or   http://localhost:8000/team-view.html?src=other.json
 ```
 
 ### State file

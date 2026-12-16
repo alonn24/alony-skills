@@ -48,17 +48,21 @@ If the user names the roles, that is the team. Otherwise pick from this list by 
 
 Put a "Team" section in the plan: each chosen role with a one-line reason, and each skipped role with why. The user's "go" approves the team too. Add, rename or drop teammates when the user asks, at any point in the run ("add a security reviewer", "two engineers: API and web"); add a role yourself only by asking.
 
-Team office is a live page of the run. Set it up once, next to the plan (`<skill>` is this skill's folder):
+Team office is a live page of the run. Its files live in a temp folder, never in the repo (`<skill>` is this skill's folder, `<plan-name>` the plan's file name without extension):
 
 ```sh
-cp <skill>/assets/team-view.html <plan-dir>/
-cp <skill>/assets/team.template.json <plan-dir>/<plan>.team.json
-cd <plan-dir> && python3 -m http.server 8000   # in the background; leave it running
+DIR="${TMPDIR:-/tmp}/team-office/<plan-name>"
+mkdir -p "$DIR"
+cp <skill>/assets/team-view.html "$DIR/"
+cp <skill>/assets/team.template.json "$DIR/team.json"
+python3 -m http.server 8000 --bind 127.0.0.1 --directory "$DIR"   # in the background; leave it running
 ```
 
-Then give the user the link: `http://localhost:8000/team-view.html?src=<plan>.team.json`. If port 8000 is taken, pick another.
+The page re-reads `team.json` every 2 seconds and redraws when it changes. Browsers block that read for a file opened from disk, which is why it needs the local server; opened from disk, the page shows sample data only.
 
-Fill in `<plan>.team.json`:
+Tell the user the folder and the link, `http://localhost:8000/team-view.html`, and ask whether to open it for them. If they say yes, run `open <link>` (macOS) or `xdg-open <link>` (Linux). If port 8000 is taken, pick another. Record the folder, link and server's process id in the audit.
+
+Fill in `team.json`:
 
 - Header: `feature`, `plan`, and `startedAt` and `updatedAt` as the current ISO time.
 - `agents`: one entry per teammate, plus the orchestrator. The template has every role in the list above: delete the ones not on the team. The ids `orch`, `eng`, `rev`, `des`, `qa`, `dba` and `ops` have their own pixel-art look; any other id (for example `sec`, `eng-web`) gets a generic one, and `role` is the name shown.
@@ -105,4 +109,5 @@ Do not start QA while UI decisions are open: QA edits made before a decision lan
 1. Sweep every plan checkbox; stale ones are the usual miss.
 2. List leftovers: dev data, untracked files, unverified claims, shared-style side effects on other pages.
 3. Commit only what the user named, push only on request, confirm servers are up if the user asked for them to stay.
-4. Final report: what shipped, where it lives, what was checked by you versus reported, what is open, and the exact next command.
+4. Ask whether to keep the Team office server running; stop it by its process id if not. Its files stay in the temp folder.
+5. Final report: what shipped, where it lives, what was checked by you versus reported, what is open, and the exact next command.
