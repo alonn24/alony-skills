@@ -1,0 +1,455 @@
+{
+  "version": 1,
+  "feature": "Parents dashboard: weekly PDF export",
+  "plan": "plans/weekly-export.md",
+  "startedAt": "2026-12-16T13:21:53.429Z",
+  "updatedAt": "2026-12-16T15:23:53.429Z",
+  "agents": [
+    {
+      "id": "orch",
+      "role": "Orchestrator",
+      "status": "working",
+      "since": "2026-12-16T15:19:53.429Z",
+      "waitingOn": null,
+      "mission": "m11",
+      "queue": [
+        "m10",
+        "m12"
+      ],
+      "history": [
+        [
+          "working",
+          "2026-12-16T13:21:53.429Z",
+          "2026-12-16T13:51:53.429Z"
+        ],
+        [
+          "idle",
+          "2026-12-16T13:51:53.429Z",
+          "2026-12-16T14:19:53.429Z"
+        ],
+        [
+          "working",
+          "2026-12-16T14:19:53.429Z",
+          "2026-12-16T14:25:53.429Z"
+        ],
+        [
+          "idle",
+          "2026-12-16T14:25:53.429Z",
+          "2026-12-16T15:19:53.429Z"
+        ],
+        [
+          "working",
+          "2026-12-16T15:19:53.429Z",
+          null
+        ]
+      ],
+      "log": [
+        [
+          "2026-12-16T13:21:53.429Z",
+          "Read the plan, created the audit file"
+        ],
+        [
+          "2026-12-16T13:26:53.429Z",
+          "Dispatched engineer: export endpoint"
+        ],
+        [
+          "2026-12-16T13:27:53.429Z",
+          "Dispatched designer: PDF layout"
+        ],
+        [
+          "2026-12-16T14:19:53.429Z",
+          "Sent commit a1f3c to QA"
+        ],
+        [
+          "2026-12-16T15:19:53.429Z",
+          "Received QA report #2"
+        ],
+        [
+          "2026-12-16T15:23:53.429Z",
+          "Sent engineer a bidi font hint"
+        ]
+      ]
+    },
+    {
+      "id": "des",
+      "role": "Designer",
+      "status": "done",
+      "since": "2026-12-16T14:05:53.429Z",
+      "waitingOn": null,
+      "mission": null,
+      "queue": [],
+      "history": [
+        [
+          "working",
+          "2026-12-16T13:27:53.429Z",
+          "2026-12-16T13:47:53.429Z"
+        ],
+        [
+          "idle",
+          "2026-12-16T13:47:53.429Z",
+          "2026-12-16T13:55:53.429Z"
+        ],
+        [
+          "working",
+          "2026-12-16T13:55:53.429Z",
+          "2026-12-16T14:05:53.429Z"
+        ],
+        [
+          "done",
+          "2026-12-16T14:05:53.429Z",
+          null
+        ]
+      ],
+      "log": [
+        [
+          "2026-12-16T13:27:53.429Z",
+          "Started the PDF layout"
+        ],
+        [
+          "2026-12-16T13:55:53.429Z",
+          "Answered engineer: A4, 16mm margins"
+        ],
+        [
+          "2026-12-16T14:05:53.429Z",
+          "Delivered layout and screenshots"
+        ]
+      ]
+    },
+    {
+      "id": "rev",
+      "role": "Reviewer",
+      "status": "waiting",
+      "since": "2026-12-16T14:21:53.429Z",
+      "waitingOn": "qa",
+      "mission": "m5",
+      "queue": [
+        "m13"
+      ],
+      "history": [
+        [
+          "idle",
+          "2026-12-16T13:21:53.429Z",
+          "2026-12-16T14:21:53.429Z"
+        ],
+        [
+          "waiting",
+          "2026-12-16T14:21:53.429Z",
+          null
+        ]
+      ],
+      "log": [
+        [
+          "2026-12-16T14:21:53.429Z",
+          "Ready to review; waiting for a QA pass"
+        ]
+      ]
+    },
+    {
+      "id": "eng",
+      "role": "Engineer",
+      "status": "working",
+      "since": "2026-12-16T15:22:53.429Z",
+      "waitingOn": null,
+      "mission": "m2",
+      "queue": [
+        "m6",
+        "m7"
+      ],
+      "history": [
+        [
+          "idle",
+          "2026-12-16T13:21:53.429Z",
+          "2026-12-16T13:26:53.429Z"
+        ],
+        [
+          "working",
+          "2026-12-16T13:26:53.429Z",
+          "2026-12-16T13:47:53.429Z"
+        ],
+        [
+          "waiting",
+          "2026-12-16T13:47:53.429Z",
+          "2026-12-16T14:01:53.429Z"
+        ],
+        [
+          "working",
+          "2026-12-16T14:01:53.429Z",
+          "2026-12-16T14:19:53.429Z"
+        ],
+        [
+          "idle",
+          "2026-12-16T14:19:53.429Z",
+          "2026-12-16T14:43:53.429Z"
+        ],
+        [
+          "working",
+          "2026-12-16T14:43:53.429Z",
+          "2026-12-16T14:57:53.429Z"
+        ],
+        [
+          "idle",
+          "2026-12-16T14:57:53.429Z",
+          "2026-12-16T15:22:53.429Z"
+        ],
+        [
+          "working",
+          "2026-12-16T15:22:53.429Z",
+          null
+        ]
+      ],
+      "log": [
+        [
+          "2026-12-16T13:26:53.429Z",
+          "Started the export endpoint"
+        ],
+        [
+          "2026-12-16T13:47:53.429Z",
+          "Asked designer for page size"
+        ],
+        [
+          "2026-12-16T14:01:53.429Z",
+          "Got the answer, continued"
+        ],
+        [
+          "2026-12-16T14:19:53.429Z",
+          "Commit a1f3c: export endpoint"
+        ],
+        [
+          "2026-12-16T14:43:53.429Z",
+          "QA bounce #1: an empty week crashes"
+        ],
+        [
+          "2026-12-16T14:57:53.429Z",
+          "Commit 7be20: guard the empty week"
+        ],
+        [
+          "2026-12-16T15:22:53.429Z",
+          "QA bounce #2: Hebrew text reversed"
+        ]
+      ]
+    },
+    {
+      "id": "qa",
+      "role": "QA",
+      "status": "waiting",
+      "since": "2026-12-16T15:19:53.429Z",
+      "waitingOn": "eng",
+      "mission": "m4",
+      "queue": [
+        "m8",
+        "m9"
+      ],
+      "history": [
+        [
+          "idle",
+          "2026-12-16T13:21:53.429Z",
+          "2026-12-16T14:21:53.429Z"
+        ],
+        [
+          "working",
+          "2026-12-16T14:21:53.429Z",
+          "2026-12-16T14:43:53.429Z"
+        ],
+        [
+          "waiting",
+          "2026-12-16T14:43:53.429Z",
+          "2026-12-16T14:57:53.429Z"
+        ],
+        [
+          "working",
+          "2026-12-16T14:57:53.429Z",
+          "2026-12-16T15:19:53.429Z"
+        ],
+        [
+          "waiting",
+          "2026-12-16T15:19:53.429Z",
+          null
+        ]
+      ],
+      "log": [
+        [
+          "2026-12-16T14:21:53.429Z",
+          "Started testing a1f3c"
+        ],
+        [
+          "2026-12-16T14:43:53.429Z",
+          "Bug: an empty week crashes the export"
+        ],
+        [
+          "2026-12-16T14:57:53.429Z",
+          "Re-testing 7be20"
+        ],
+        [
+          "2026-12-16T15:19:53.429Z",
+          "Bug: Hebrew text renders reversed"
+        ]
+      ]
+    }
+  ],
+  "missions": [
+    {
+      "id": "m1",
+      "title": "Read plan, set up audit",
+      "owner": "orch",
+      "state": "done",
+      "since": "2026-12-16T13:26:53.429Z"
+    },
+    {
+      "id": "m3",
+      "title": "PDF page layout",
+      "owner": "des",
+      "state": "done",
+      "since": "2026-12-16T14:05:53.429Z"
+    },
+    {
+      "id": "m2",
+      "title": "Weekly export endpoint",
+      "owner": "eng",
+      "state": "working",
+      "since": "2026-12-16T15:22:53.429Z",
+      "bounces": 2,
+      "note": "Fixing Hebrew text rendered right-to-left in the PDF"
+    },
+    {
+      "id": "m11",
+      "title": "Triage QA report #2",
+      "owner": "orch",
+      "state": "working",
+      "since": "2026-12-16T15:19:53.429Z"
+    },
+    {
+      "id": "m4",
+      "title": "Test export end to end",
+      "owner": "qa",
+      "state": "waiting",
+      "since": "2026-12-16T15:19:53.429Z",
+      "waitingOn": "eng",
+      "note": "Re-test once the RTL fix lands"
+    },
+    {
+      "id": "m5",
+      "title": "Code review: export",
+      "owner": "rev",
+      "state": "waiting",
+      "since": "2026-12-16T14:21:53.429Z",
+      "waitingOn": "qa"
+    },
+    {
+      "id": "m6",
+      "title": "Week picker on export button",
+      "owner": "eng",
+      "state": "queued",
+      "since": "2026-12-16T13:26:53.429Z"
+    },
+    {
+      "id": "m7",
+      "title": "Unit tests for date ranges",
+      "owner": "eng",
+      "state": "queued",
+      "since": "2026-12-16T13:26:53.429Z"
+    },
+    {
+      "id": "m8",
+      "title": "Mobile layout check",
+      "owner": "qa",
+      "state": "queued",
+      "since": "2026-12-16T14:19:53.429Z"
+    },
+    {
+      "id": "m9",
+      "title": "Regression: kid page",
+      "owner": "qa",
+      "state": "queued",
+      "since": "2026-12-16T14:19:53.429Z"
+    },
+    {
+      "id": "m13",
+      "title": "Review final diff",
+      "owner": "rev",
+      "state": "queued",
+      "since": "2026-12-16T14:21:53.429Z"
+    },
+    {
+      "id": "m10",
+      "title": "Final audit: re-run gates",
+      "owner": "orch",
+      "state": "queued",
+      "since": "2026-12-16T13:21:53.429Z"
+    },
+    {
+      "id": "m12",
+      "title": "Write run summary",
+      "owner": "orch",
+      "state": "queued",
+      "since": "2026-12-16T13:21:53.429Z"
+    }
+  ],
+  "messages": [
+    [
+      "2026-12-16T13:26:53.429Z",
+      "orch",
+      "eng",
+      "Build the weekly export endpoint (plan §2)"
+    ],
+    [
+      "2026-12-16T13:27:53.429Z",
+      "orch",
+      "des",
+      "Design the PDF page (plan §3)"
+    ],
+    [
+      "2026-12-16T13:47:53.429Z",
+      "eng",
+      "des",
+      "A4 or Letter? Which margins?"
+    ],
+    [
+      "2026-12-16T13:55:53.429Z",
+      "des",
+      "eng",
+      "A4, 16mm margins; see layout.png"
+    ],
+    [
+      "2026-12-16T14:05:53.429Z",
+      "des",
+      "orch",
+      "Layout done, screenshots attached"
+    ],
+    [
+      "2026-12-16T14:19:53.429Z",
+      "orch",
+      "qa",
+      "Test commit a1f3c"
+    ],
+    [
+      "2026-12-16T14:21:53.429Z",
+      "orch",
+      "rev",
+      "Review once QA passes"
+    ],
+    [
+      "2026-12-16T14:43:53.429Z",
+      "qa",
+      "eng",
+      "An empty week crashes the export (repro attached)"
+    ],
+    [
+      "2026-12-16T14:57:53.429Z",
+      "eng",
+      "qa",
+      "Fixed in 7be20"
+    ],
+    [
+      "2026-12-16T15:19:53.429Z",
+      "qa",
+      "eng",
+      "Hebrew text renders reversed in the PDF"
+    ],
+    [
+      "2026-12-16T15:23:53.429Z",
+      "orch",
+      "eng",
+      "Use bidi-aware shaping for the PDF font"
+    ]
+  ]
+}
