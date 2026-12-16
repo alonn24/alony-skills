@@ -1,24 +1,28 @@
-# orchestrate-feature-team
+# alony-skills
+
+Alon's agent skills, one folder per skill under `skills/`.
+
+## orchestrate-feature-team
 
 An agent skill that runs a committed plan with a team of background subagents (engineer, QA, reviewer, designer). The orchestrator briefs, verifies, records and reports, and keeps an execution audit.
 
 It also ships **Team office**, a live page that shows the team at work: pixel-art teammates at desks, who is waiting on whom, the current bottleneck, a Kanban board and a timeline.
 
-## Install
+### Install
 
 With the [skills CLI](https://github.com/vercel-labs/skills):
 
 ```sh
 # from GitHub, once pushed
-npx skills add alonn24/skill-orchestrate-feature-team
+npx skills add alonn24/alony-skills
 
 # or from a local clone
-npx skills add ./skill-orchestrate-feature-team
+npx skills add ./alony-skills
 ```
 
 Manual install for Claude Code: link or copy `skills/orchestrate-feature-team` into `~/.claude/skills/`.
 
-## Layout
+### Layout
 
 ```
 skills/orchestrate-feature-team/
@@ -28,7 +32,7 @@ skills/orchestrate-feature-team/
 PRODUCT.md, DESIGN.md, .impeccable/   design notes for the page (not installed)
 ```
 
-## Team office
+### Team office
 
 Open `assets/team-view.html` directly to see built-in sample data.
 
