@@ -4,6 +4,8 @@ Runs a committed plan with a team of background subagents. The orchestrator brie
 
 ![Team office: a live view of an agent team running a plan](images/team-office.png)
 
+**Requires** [superpowers](https://github.com/obra/superpowers); [impeccable](https://github.com/pbakaus/impeccable) is optional, for UI polish. See the [install guide](../../README.md#install).
+
 **Triggers:** "create teammates", "you are the orchestrator", "execution audit", or asking to run a plan with a team of subagents.
 
 **Builds on** `superpowers:subagent-driven-development`, with these differences:

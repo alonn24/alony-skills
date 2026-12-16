@@ -8,21 +8,52 @@ Alon's agent skills, one folder per skill under `skills/`.
 
 ## Install
 
-With the [skills CLI](https://github.com/vercel-labs/skills):
+These skills need other skills to work:
+
+| Skill | Needed by | Required? |
+|---|---|---|
+| [superpowers](https://github.com/obra/superpowers) | orchestrate-feature-team builds on `superpowers:subagent-driven-development` | Required |
+| [impeccable](https://github.com/pbakaus/impeccable) | orchestrate-feature-team uses it for UI polish rounds | Optional, for UI work |
+
+### Claude Code
 
 ```sh
-# from GitHub
-npx skills add alonn24/alony-skills
+# 1. superpowers (a Claude Code plugin)
+claude plugin install superpowers@claude-plugins-official
 
-# or from a local clone
-npx skills add ./alony-skills
+# 2. this repo's skills
+npx skills add -g alonn24/alony-skills
+
+# 3. optional: impeccable, for UI work
+npx skills add -g pbakaus/impeccable
 ```
 
-Manual install for Claude Code: link or copy a skill folder into `~/.claude/skills/`:
+Restart Claude Code afterwards so it loads the new skills. Inside a session, `/plugin install superpowers@claude-plugins-official` does the same as step 1.
+
+### Other agents (Codex, Cursor, ...)
+
+```sh
+npx skills add -g obra/superpowers
+npx skills add -g alonn24/alony-skills
+npx skills add -g pbakaus/impeccable   # optional
+```
+
+### From a local clone
 
 ```sh
 git clone https://github.com/alonn24/alony-skills.git
+npx skills add -g ./alony-skills
+# or link one skill by hand:
 ln -s "$PWD/alony-skills/skills/orchestrate-feature-team" ~/.claude/skills/
+```
+
+Install superpowers (and impeccable, if you want it) as above.
+
+### Check
+
+```sh
+claude plugin list | grep superpowers
+npx skills list -g | grep -E "orchestrate-feature-team|impeccable"
 ```
 
 ## Repo layout
