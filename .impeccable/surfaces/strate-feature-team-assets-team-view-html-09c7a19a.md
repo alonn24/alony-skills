@@ -8,19 +8,19 @@ related_targets: []
 # Team office view
 
 Scope: `skills/orchestrate-feature-team/assets/team-view.html`, the live view of an orchestrate-feature-team run. Mode: Operate.
-Audience: Alon on a side screen during a run, plus teammates in reviews. Job: see who is doing what, who waits on whom, what's next, and where the bottleneck is, without a refresh.
-Constraints: one static HTML file; polls team.json; falls back to embedded sample data, labelled as sample.
+Audience: Alon on a side screen during a run, plus teammates in reviews and demos. Job: see who is doing what, who waits on whom, what's next, where the bottleneck is, and what each teammate costs (model, effort, tokens), without a refresh.
+Constraints: one static HTML file opened from disk (file://), no server, no external requests; reloads team.js every 2s; falls back to labelled sample data.
 
 ## Direction contract
 
-THESIS: A calm work tool where the team is visible as people. The bottleneck is the loudest thing on screen. It refuses the generic admin dashboard of stat tiles and charts, and it refuses a pixel-game costume.
+THESIS: The team is a party in a game HUD: a dark pixel world where each teammate is a character card and the run's events land as achievements. It refuses the calm admin dashboard it used to be, and it refuses a full game costume that hides the task: the shell stays a working tool with standard tabs, cards and lists.
 
-OWN-WORLD: Cool neutral ground, a dark ink header band holding the tabs, white working surfaces with hairline borders. State colours do the real jobs: green working, amber waiting, red blocked, grey idle, blue done. Each role has its own shirt colour on a small pixel-art figure. The system sans has tabular numerals.
+OWN-WORLD: Deep night-indigo ground (#121027), panels one step lighter with chunky stepped pixel borders (notched 4px corners, a lit top edge, a dark bottom edge). Pixelify Sans, embedded, for headings, labels and every number; system sans for sentences. State colours brightened for the dark: green working, amber waiting, red blocked, slate idle, blue done; cyan belongs to achievements only.
 
-STORY: The viewer sees the bottleneck alert, finds the red desk and the waiting arrows, opens a teammate's current and next missions, and switches to Kanban for the flow or Timeline for where the time went.
+STORY: The viewer sees the bottleneck banner, finds the red-framed character card and the waiting arrows, reads model, effort and tokens on each card, opens a teammate for missions and messages, and watches achievements pop as missions close.
 
-FIRST VIEWPORT: The header band (title, feature, freshness, tabs Office / Kanban / Timeline), then a bottleneck strip, then the office floor as a desk grid (pixel figure, role, state chip, mission, time in state, next mission). Waiting arrows run between desks, and the inspector rail sits on the right with the messages below it.
+FIRST VIEWPORT: Header band (title, feature, run time, total tokens, tabs Office / Kanban / Timeline, freshness), bottleneck banner, then the desk grid of character cards (pixel figure, role, state chip, mission, time in state, model · effort · tokens, next mission) with the inspector rail right.
 
-FORM: seed: none (pinned). "Calm pro tool + pixel people": a quiet, Linear-grade work UI where the only playfulness is small pixel-art teammates at their desks.
+FORM: seed: none (pinned). "Game HUD: Dark pixel world: chunky pixel borders, a pixel font for headings and numbers, desks as character cards ... achievement toasts. Still readable at a glance." Signature move: achievement toasts that slide in bottom-right when a mission is done, a QA pass lands with no bounce, a bottleneck clears or a teammate finishes.
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
