@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-Static HTML/CSS/JS in one file, no build step. It polls `<plan>.team.json` (about every 2s) and re-renders on change. It is served locally (`python3 -m http.server`), because browsers block fetching local JSON over file://.
+Static HTML/CSS/JS in one file, no build step. It reloads `team.js` (JSON behind a `window.TEAM =` prefix) as a script about every 2s and re-renders on change. No server: browsers block fetching local JSON over file://, but they allow a local script.
 
 ## Users
 
@@ -20,7 +20,7 @@ Shows a background agent team (orchestrator, engineer, QA, reviewer, designer) a
 
 ## Operating Context
 
-The orchestrator is the only writer of `team.json`, which it rewrites on every dispatch, handoff or completion, so the data is accurate to the handoff, not live. It sits next to `<plan>.audit.md`, the text audit log the skill already keeps.
+The orchestrator is the only writer of `team.js`, which it rewrites on every dispatch, handoff or completion, so the data is accurate to the handoff, not live. It sits next to the page in a temp folder; `<plan>.audit.md`, the text audit log, stays next to the plan.
 
 ## Capabilities and Constraints
 

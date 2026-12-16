@@ -36,9 +36,9 @@ The plan lists the chosen roles with a reason for each, and the skipped ones wit
 
 ## Team office
 
-At setup the orchestrator puts the page and a `team.json` state file (from [`assets/team.template.json`](assets/team.template.json)) in a temp folder, `$TMPDIR/team-office/<plan-name>/`, so nothing lands in your repo. It starts a local server on that folder, gives you the link and offers to open it in your browser. It then rewrites `team.json` at every dispatch, return and message.
+At setup the orchestrator puts the page and a `team.js` state file (from [`assets/team.template.js`](assets/team.template.js)) in a temp folder, `$TMPDIR/team-office/<plan-name>/`, so nothing lands in your repo. It gives you the link and offers to open it in your browser. It then rewrites `team.js` at every dispatch, return and message.
 
-The page re-reads `team.json` every 2 seconds and redraws when it changes. That read needs the local server: browsers block it for a file opened straight from disk.
+No server is needed. `team.js` is plain JSON behind one prefix, `window.TEAM = { ... };`. Browsers won't let a page opened from disk read a JSON file, but they do let it load a script, so the page reloads `team.js` as a script every 2 seconds and redraws when it changed. A half-written file is skipped and the last good data stays on screen.
 
 **Office**: each teammate at a desk with their current mission, arrows for who is waiting on whom, and a red banner naming the bottleneck. Click a desk for its mission log and messages. This is the screenshot at the top.
 
@@ -54,17 +54,17 @@ The page re-reads `team.json` every 2 seconds and redraws when it changes. That 
 
 Open `assets/team-view.html` directly to see the built-in sample data.
 
-To watch a run by hand, serve a folder that holds both the page and a state file:
+To watch a run by hand, put a `team.js` next to the page and open `team-view.html?src=team.js`:
 
 ```sh
-python3 -m http.server --bind 127.0.0.1
-# open http://localhost:8000/team-view.html          (reads team.json)
-# or   http://localhost:8000/team-view.html?src=other.json
+cp assets/team-view.html /some/folder/
+cp assets/team.template.js /some/folder/team.js
+open "file:///some/folder/team-view.html?src=team.js"
 ```
 
 ### State file
 
-Start from [`assets/team.template.json`](assets/team.template.json); [`assets/team.example.json`](assets/team.example.json) is a full run.
+Start from [`assets/team.template.js`](assets/team.template.js); [`assets/team.example.json`](assets/team.example.json) is a full run (as plain JSON: add the `window.TEAM = ` prefix to use it).
 
 | Key | Contents |
 |---|---|
@@ -80,7 +80,7 @@ All times are ISO 8601. The ids `orch`, `eng`, `rev`, `des`, `qa`, `dba` and `op
 ```
 SKILL.md                     the skill
 assets/team-view.html        Team office page (one static file, no build)
-assets/team.template.json    starting state for a new run
+assets/team.template.js      starting state for a new run
 assets/team.example.json     sample run
 images/                      screenshots for this README
 ```

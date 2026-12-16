@@ -1,4 +1,4 @@
-{
+window.TEAM = {
   "version": 1,
   "feature": "",
   "plan": "",
@@ -78,4 +78,4 @@
   ],
   "missions": [],
   "messages": []
-}
+};

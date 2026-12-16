@@ -54,15 +54,14 @@ Team office is a live page of the run. Its files live in a temp folder, never in
 DIR="${TMPDIR:-/tmp}/team-office/<plan-name>"
 mkdir -p "$DIR"
 cp <skill>/assets/team-view.html "$DIR/"
-cp <skill>/assets/team.template.json "$DIR/team.json"
-python3 -m http.server 8000 --bind 127.0.0.1 --directory "$DIR"   # in the background; leave it running
+cp <skill>/assets/team.template.js "$DIR/team.js"
 ```
 
-The page re-reads `team.json` every 2 seconds and redraws when it changes. Browsers block that read for a file opened from disk, which is why it needs the local server; opened from disk, the page shows sample data only.
+No server. `team.js` is the run's state as JSON behind one prefix: `window.TEAM = { ... };`. The page loads it as a script, which browsers allow from disk, re-reads it every 2 seconds and redraws when it changes. Always keep the `window.TEAM = ` prefix and the closing `;`.
 
-Tell the user the folder and the link, `http://localhost:8000/team-view.html`, and ask whether to open it for them. If they say yes, run `open <link>` (macOS) or `xdg-open <link>` (Linux). If port 8000 is taken, pick another. Record the folder, link and server's process id in the audit.
+Tell the user the folder and the link, `file://$DIR/team-view.html?src=team.js` (with `$DIR` expanded), and ask whether to open it for them. If they say yes, run `open "<link>"` (macOS) or `xdg-open "<link>"` (Linux). Record the folder and link in the audit.
 
-Fill in `team.json`:
+Fill in `team.js`:
 
 - Header: `feature`, `plan`, and `startedAt` and `updatedAt` as the current ISO time.
 - `agents`: one entry per teammate, plus the orchestrator. The template has every role in the list above: delete the ones not on the team. The ids `orch`, `eng`, `rev`, `des`, `qa`, `dba` and `ops` have their own pixel-art look; any other id (for example `sec`, `eng-web`) gets a generic one, and `role` is the name shown.
@@ -109,5 +108,5 @@ Do not start QA while UI decisions are open: QA edits made before a decision lan
 1. Sweep every plan checkbox; stale ones are the usual miss.
 2. List leftovers: dev data, untracked files, unverified claims, shared-style side effects on other pages.
 3. Commit only what the user named, push only on request, confirm servers are up if the user asked for them to stay.
-4. Ask whether to keep the Team office server running; stop it by its process id if not. Its files stay in the temp folder.
+4. Tell the user the Team office files stay in the temp folder, and its link.
 5. Final report: what shipped, where it lives, what was checked by you versus reported, what is open, and the exact next command.

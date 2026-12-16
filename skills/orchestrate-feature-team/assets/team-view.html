@@ -214,7 +214,7 @@
 <p class="note" id="note"></p>
 
 <script>
-/* ---------- Sample data (what the orchestrator writes to <plan>.team.json) ---------- */
+/* ---------- Sample data (the shape the orchestrator writes to team.js) ---------- */
 /*SAMPLE*/
 function sampleTeam(now) {
   const t0 = now - 128 * 60000, M = m => new Date(t0 + m * 60000).toISOString();
@@ -337,7 +337,8 @@ const LATE = 10; // minutes waiting before it counts as a problem
 
 /* ---------- State ---------- */
 const params = new URLSearchParams(location.search);
-const SRC = params.get("src") || "team.json";
+// The state file is a script (window.TEAM = {...}) so it loads from disk with no server. Relative paths only: it runs as code.
+const SRC = /^[\w./-]+\.js$/.test(params.get("src") || "") && !params.get("src").includes("..") ? params.get("src") : "team.js";
 let data = null, lastText = null, mode = "sample", fails = 0, lastChange = Date.now();
 let tab = ["office", "kanban", "timeline"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "office", selected = null, msgScope = "agent", changed = new Set();
 
@@ -393,7 +394,7 @@ function render() {
   if (tab === "timeline") renderTimeline();
 
   document.getElementById("note").innerHTML = mode === "sample"
-    ? `Showing built-in sample data. To watch a run, serve the folder (<code>python3 -m http.server</code>) and open this page with <code>?src=path/to/plan.team.json</code>.`
+    ? `Showing built-in sample data. To watch a run, put a <code>team.js</code> next to this page (<code>window.TEAM = {...}</code>) and open it with <code>?src=team.js</code>.`
     : `Watching <code>${esc(SRC)}</code>. The page checks it every 2 seconds.`;
   if (focusKey) document.querySelector(`[data-key="${CSS.escape(focusKey)}"]`)?.focus();
 }
@@ -551,7 +552,7 @@ function showStatus(kind) {
   el.className = "fresh" + (kind === "missing" ? " lost" : "");
   el.innerHTML = kind === "missing" ? `<i></i><span>Can't read ${esc(SRC)}</span>` : `<i></i><span>Loading…</span>`;
   document.getElementById("strip").innerHTML = kind === "missing"
-    ? `<div class="alert" role="alert"><div class="grow"><b>Can't read ${esc(SRC)}.</b> Check the path and that its folder is served (python3 -m http.server).</div></div>`
+    ? `<div class="alert" role="alert"><div class="grow"><b>Can't read ${esc(SRC)}.</b> Check that it sits next to this page and starts with <code>window.TEAM =</code>.</div></div>`
     : `<div class="alert ok" style="background:var(--idle-bg);color:var(--ink-2);border-color:var(--line)"><div class="grow"><span class="spin"><span></span><span></span><span></span></span>&nbsp; Loading ${esc(SRC)}…</div></div>`;
   document.getElementById("note").textContent = "";
 }
@@ -567,26 +568,31 @@ function load(next) {
   document.querySelector("main").hidden = false;
   try { render(); } catch (e) { console.error("team view: render failed, keeping last good data", e); data = prevData; if (data) render(); }
 }
-async function poll() {
-  if (location.protocol === "file:") return;
-  try {
-    const res = await fetch(SRC, { cache:"no-store" });
-    if (!res.ok) throw new Error(res.status);
-    const text = await res.text();
+function poll() {
+  window.TEAM = undefined;
+  const s = document.createElement("script");
+  s.src = SRC + "?t=" + Date.now(); // cache-buster: always read the latest file
+  s.onload = () => {
+    s.remove();
+    const next = window.TEAM;
+    if (next === undefined) return; // caught mid-write (syntax error): keep the last good data
     fails = 0;
     if (mode !== "live") { mode = "live"; lastText = null; }
+    const text = JSON.stringify(next);
     if (text === lastText) return renderFresh();
-    try { const next = JSON.parse(text); lastText = text; load(next); }
-    catch { /* caught mid-write: keep the last good data */ }
-  } catch {
+    lastText = text; load(next);
+  };
+  s.onerror = () => {
+    s.remove();
     if (++fails >= 3) {
       if (mode === "live") { mode = "lost"; renderFresh(); }
       else if (!data) showStatus("missing");
     }
-  }
+  };
+  document.head.appendChild(s);
 }
 // Sample data only when there's no file to watch; a named ?src must never be masked by fake data.
-if (location.protocol === "file:" || !params.has("src")) { data = sampleTeam(Date.now()); render(); }
+if (!params.has("src")) { data = sampleTeam(Date.now()); render(); }
 else showStatus("loading");
 poll(); setInterval(poll, 2000);
 setInterval(() => { if (data) { changed.clear(); render(); } }, 30000); // keep "for 12m" counters moving
