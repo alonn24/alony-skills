@@ -2,6 +2,8 @@
 
 Alon's agent skills, one folder per skill under `skills/`.
 
+![Team office: a live view of an agent team running a plan](docs/team-office.png)
+
 | Skill | What it does |
 |---|---|
 | [orchestrate-feature-team](skills/orchestrate-feature-team/SKILL.md) | Runs a committed plan with a team of background subagents, keeps an execution audit, and ships a live "Team office" page |
@@ -46,7 +48,15 @@ Runs a committed plan with a team of background subagents (engineer, QA, reviewe
 
 A live page that shows the team at work: pixel-art teammates at desks, who is waiting on whom, the current bottleneck, a Kanban board and a timeline.
 
-![Team office showing the sample run](docs/team-office.png)
+**Office**: each teammate at a desk with their current mission, arrows for who is waiting on whom, and a red banner naming the bottleneck. Click a desk for its mission log and messages. This is the screenshot at the top of this page.
+
+**Kanban**: every mission by state (queued, in progress, waiting, blocked, done), with owner, time in state and rework bounces.
+
+![Kanban view: missions grouped by state](docs/team-kanban.png)
+
+**Timeline**: where each teammate's time went (working, waiting, idle, done) and which missions looped back through QA.
+
+![Timeline view: per-teammate time bars and rework loops](docs/team-timeline.png)
 
 Open `skills/orchestrate-feature-team/assets/team-view.html` directly to see the built-in sample data.
 
@@ -75,7 +85,7 @@ skills/orchestrate-feature-team/
   SKILL.md                  the skill
   assets/team-view.html     Team office page (one static file, no build)
   assets/team.example.json  sample team state for trying the live view
-docs/team-office.png        screenshot used above
+docs/team-*.png             screenshots used above
 PRODUCT.md, DESIGN.md       product and design notes for the Team office page
 .impeccable/                design tooling state (not installed)
 ```
