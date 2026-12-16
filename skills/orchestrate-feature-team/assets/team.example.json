@@ -8,6 +8,9 @@
     {
       "id": "orch",
       "role": "Orchestrator",
+      "model": "Opus 5.5",
+      "effort": "high",
+      "tokens": 412000,
       "status": "working",
       "since": "2026-12-16T15:19:53.429Z",
       "waitingOn": null,
@@ -73,6 +76,9 @@
     {
       "id": "des",
       "role": "Designer",
+      "model": "Sonnet 5.5",
+      "effort": "medium",
+      "tokens": 96000,
       "status": "done",
       "since": "2026-12-16T14:05:53.429Z",
       "waitingOn": null,
@@ -118,6 +124,9 @@
     {
       "id": "rev",
       "role": "Reviewer",
+      "model": "Opus 5.5",
+      "effort": "high",
+      "tokens": 58000,
       "status": "waiting",
       "since": "2026-12-16T14:21:53.429Z",
       "waitingOn": "qa",
@@ -147,6 +156,9 @@
     {
       "id": "eng",
       "role": "Engineer",
+      "model": "Sonnet 5.5",
+      "effort": "high",
+      "tokens": 1310000,
       "status": "working",
       "since": "2026-12-16T15:22:53.429Z",
       "waitingOn": null,
@@ -231,6 +243,9 @@
     {
       "id": "qa",
       "role": "QA",
+      "model": "Haiku 5.5",
+      "effort": "low",
+      "tokens": 210000,
       "status": "waiting",
       "since": "2026-12-16T15:19:53.429Z",
       "waitingOn": "eng",
@@ -389,13 +404,13 @@
       "2026-12-16T13:26:53.429Z",
       "orch",
       "eng",
-      "Build the weekly export endpoint (plan §2)"
+      "Build the weekly export endpoint (plan \u00a72)"
     ],
     [
       "2026-12-16T13:27:53.429Z",
       "orch",
       "des",
-      "Design the PDF page (plan §3)"
+      "Design the PDF page (plan \u00a73)"
     ],
     [
       "2026-12-16T13:47:53.429Z",

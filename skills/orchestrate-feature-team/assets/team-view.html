@@ -68,12 +68,13 @@
   .desk.hot[aria-pressed="true"] { box-shadow:0 0 0 1px var(--blocked), 0 0 0 4px var(--blocked-bg); }
   .desk.changed { animation:changed 1.6s cubic-bezier(.16,1,.3,1); }
   @keyframes changed { 0% { box-shadow:0 0 0 4px #dcdcfb; } 100% { box-shadow:0 0 0 0 transparent; } }
-  .desk .fig { grid-row:span 3; align-self:start; }
+  .desk .fig { grid-row:span 4; align-self:start; }
   .desk .top { display:flex; align-items:center; gap:8px; min-width:0; }
   .desk .role { font-weight:600; letter-spacing:-.01em; }
   .desk .tag { position:absolute; top:-9px; right:12px; font-size:10.5px; font-weight:600; color:#fff; background:var(--blocked); padding:1px 7px; border-radius:5px; }
   .desk .mission { font-size:13px; color:var(--ink); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
   .desk .meta { font-size:12px; color:var(--ink-3); }
+  .desk .spec { font-size:11.5px; color:var(--ink-3); }
   .desk .meta.late { color:var(--blocked-ink); font-weight:500; }
   .desk .next { grid-column:1 / -1; margin-top:8px; padding-top:9px; border-top:1px solid var(--line); font-size:12px; color:var(--ink-3);
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -225,23 +226,23 @@ function sampleTeam(now) {
     startedAt: M(0),
     updatedAt: M(122),
     agents: [
-      { id:"orch", role:"Orchestrator", status:"working", since:M(118), waitingOn:null, mission:"m11", queue:["m10","m12"],
+      { id:"orch", role:"Orchestrator", model:"Opus 5.5", effort:"high", tokens:412000, status:"working", since:M(118), waitingOn:null, mission:"m11", queue:["m10","m12"],
         history:[["working",M(0),M(30)],["idle",M(30),M(58)],["working",M(58),M(64)],["idle",M(64),M(118)],["working",M(118),null]],
         log:[[M(0),"Read the plan, created the audit file"],[M(5),"Dispatched engineer: export endpoint"],[M(6),"Dispatched designer: PDF layout"],
              [M(58),"Sent commit a1f3c to QA"],[M(118),"Received QA report #2"],[M(122),"Sent engineer a bidi font hint"]] },
-      { id:"des", role:"Designer", status:"done", since:M(44), waitingOn:null, mission:null, queue:[],
+      { id:"des", role:"Designer", model:"Sonnet 5.5", effort:"medium", tokens:96000, status:"done", since:M(44), waitingOn:null, mission:null, queue:[],
         history:[["working",M(6),M(26)],["idle",M(26),M(34)],["working",M(34),M(44)],["done",M(44),null]],
         log:[[M(6),"Started the PDF layout"],[M(34),"Answered engineer: A4, 16mm margins"],[M(44),"Delivered layout and screenshots"]] },
-      { id:"rev", role:"Reviewer", status:"waiting", since:M(60), waitingOn:"qa", mission:"m5", queue:["m13"],
+      { id:"rev", role:"Reviewer", model:"Opus 5.5", effort:"high", tokens:58000, status:"waiting", since:M(60), waitingOn:"qa", mission:"m5", queue:["m13"],
         history:[["idle",M(0),M(60)],["waiting",M(60),null]],
         log:[[M(60),"Ready to review; waiting for a QA pass"]] },
-      { id:"eng", role:"Engineer", status:"working", since:M(121), waitingOn:null, mission:"m2", queue:["m6","m7"],
+      { id:"eng", role:"Engineer", model:"Sonnet 5.5", effort:"high", tokens:1310000, status:"working", since:M(121), waitingOn:null, mission:"m2", queue:["m6","m7"],
         history:[["idle",M(0),M(5)],["working",M(5),M(26)],["waiting",M(26),M(40)],["working",M(40),M(58)],["idle",M(58),M(82)],
                  ["working",M(82),M(96)],["idle",M(96),M(121)],["working",M(121),null]],
         log:[[M(5),"Started the export endpoint"],[M(26),"Asked designer for page size"],[M(40),"Got the answer, continued"],
              [M(58),"Commit a1f3c: export endpoint"],[M(82),"QA bounce #1: an empty week crashes"],[M(96),"Commit 7be20: guard the empty week"],
              [M(121),"QA bounce #2: Hebrew text reversed"]] },
-      { id:"qa", role:"QA", status:"waiting", since:M(118), waitingOn:"eng", mission:"m4", queue:["m8","m9"],
+      { id:"qa", role:"QA", model:"Haiku 5.5", effort:"low", tokens:210000, status:"waiting", since:M(118), waitingOn:"eng", mission:"m4", queue:["m8","m9"],
         history:[["idle",M(0),M(60)],["working",M(60),M(82)],["waiting",M(82),M(96)],["working",M(96),M(118)],["waiting",M(118),null]],
         log:[[M(60),"Started testing a1f3c"],[M(82),"Bug: an empty week crashes the export"],[M(96),"Re-testing 7be20"],[M(118),"Bug: Hebrew text renders reversed"]] },
     ],
@@ -328,6 +329,9 @@ function figure(look, status, px = 3, headOnly = false) {
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 const ms = iso => Date.parse(iso);
 const mins = (from, to = Date.now()) => Math.max(0, Math.round((to - ms(from)) / 60000));
+const tok = n => n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : String(n);
+// Model, thinking effort and tokens, as the orchestrator recorded them; any of the three may be missing.
+const spec = a => [a.model, a.effort && `${a.effort} effort`, a.tokens && `${tok(a.tokens)} tokens`].filter(Boolean).join(" · ");
 const dur = m => m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`;
 const clock = iso => new Date(iso).toLocaleTimeString([], { hour:"2-digit", minute:"2-digit", hour12:false });
 const STATES = ["working", "waiting", "blocked", "idle", "done"];
@@ -370,7 +374,7 @@ function render() {
 
   document.title = `Team office · ${data.feature}`;
   document.getElementById("brand").innerHTML =
-    `${figure(LOOK.orch, "idle", 2, true)}<b>Team office</b><span class="feat">${esc(data.feature)} · started ${clock(data.startedAt)}, running ${dur(mins(data.startedAt))}</span>`;
+    `${figure(LOOK.orch, "idle", 2, true)}<b>Team office</b><span class="feat">${esc(data.feature)} · started ${clock(data.startedAt)}, running ${dur(mins(data.startedAt))}${(() => { const n = data.agents.reduce((s, a) => s + (a.tokens || 0), 0); return n ? ` · ${tok(n)} tokens` : ""; })()}</span>`;
   renderFresh();
   document.getElementById("n-kanban").textContent = data.missions.filter(m => m.state !== "done").length;
 
@@ -430,6 +434,7 @@ function renderOffice(bn) {
       <span class="top"><span class="role">${esc(a.role)}</span>${chip(a.status)}${bn?.id === a.id ? `<span class="tag">Bottleneck</span>` : ""}</span>
       <span class="mission">${cur ? esc(cur.title) : a.status === "done" ? "All missions done" : "No mission"}</span>
       <span class="meta${late ? " late" : ""}">${LABEL[a.status]} ${dur(inState)}${a.waitingOn ? ` on ${esc(roleOf(a.waitingOn))}` : ""}</span>
+      <span class="spec">${esc(spec(a))}</span>
       <span class="next">${next.length ? `Next: <b>${esc(next[0].title)}</b>${next.length > 1 ? ` +${next.length - 1}` : ""}` : "Queue empty"}</span>`;
     floor.appendChild(d);
   }
@@ -468,7 +473,7 @@ function renderRail() {
   const msgs = data.messages.filter(m => msgScope === "all" || m[1] === a.id || m[2] === a.id).slice().reverse();
   document.getElementById("rail").innerHTML = `
     <div class="sec who">${figure(lookOf(a.id), a.status, 4)}
-      <div><h3>${esc(a.role)}</h3><div class="meta">${chip(a.status)} ${dur(mins(a.since))}${a.waitingOn ? ` on ${esc(roleOf(a.waitingOn))}` : ""}</div></div></div>
+      <div><h3>${esc(a.role)}</h3><div class="meta">${chip(a.status)} ${dur(mins(a.since))}${a.waitingOn ? ` on ${esc(roleOf(a.waitingOn))}` : ""}</div>${spec(a) ? `<div class="meta">${esc(spec(a))}</div>` : ""}</div></div>
     <div class="sec cur"><h2>Current mission</h2>${cur ? `<b>${esc(cur.title)}</b>${cur.note ? `<p>${esc(cur.note)}</p>` : ""}
       ${cur.bounces ? `<p><span class="badge">${cur.bounces} QA bounce${cur.bounces > 1 ? "s" : ""}</span></p>` : ""}` : `<p class="empty">None right now.</p>`}</div>
     <div class="sec"><h2>Up next</h2>${next.length ? `<ol class="queue">${next.map(m => `<li>${esc(m.title)}</li>`).join("")}</ol>` : `<p class="empty">Nothing queued.</p>`}</div>

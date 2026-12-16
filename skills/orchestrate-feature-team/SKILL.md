@@ -65,6 +65,7 @@ Fill in `team.js`:
 
 - Header: `feature`, `plan`, and `startedAt` and `updatedAt` as the current ISO time.
 - `agents`: one entry per teammate, plus the orchestrator. The template has every role in the list above: delete the ones not on the team. The ids `orch`, `eng`, `rev`, `des`, `qa`, `dba` and `ops` have their own pixel-art look; any other id (for example `sec`, `eng-web`) gets a generic one, and `role` is the name shown.
+- Each agent's `model` and `effort`: what you pass when you spawn it (for example `"Sonnet 5.5"`, `"high"`). If you pass none, it runs on your own model: write that, and `"default"` for effort. For yourself, write your own model, and leave `effort` null if you don't know it.
 - `missions`: one per plan task you will dispatch: `{ "id", "title", "owner", "state": "queued", "since" }`.
 
 Update it at every event, rewriting the whole file: a dispatch, a return, a message between roles, a teammate starting to wait on another, a teammate added or removed. On each change:
@@ -73,6 +74,7 @@ Update it at every event, rewriting the whole file: a dispatch, a return, a mess
 - Close the last `history` entry and append `[status, from, null]`.
 - Append `[time, text]` to the agent's `log` and `[time, from, to, text]` to `messages` for each brief or report.
 - Move the mission's `state` and `since`; add `"bounces": n` when QA sends it back.
+- When a subagent returns, add the tokens its result or completion notice reports (total tokens) to its `tokens`; a resumed agent's rounds add up. Leave `tokens` as is when nothing is reported, and don't estimate. The page shows each teammate's total and the run's sum.
 - Set `updatedAt`.
 
 The page tolerates a half-written file and missing fields. See `assets/team.example.json` for a full run.

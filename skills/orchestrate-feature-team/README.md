@@ -42,6 +42,8 @@ No server is needed. `team.js` is plain JSON behind one prefix, `window.TEAM = {
 
 **Office**: each teammate at a desk with their current mission, arrows for who is waiting on whom, and a red banner naming the bottleneck. Click a desk for its mission log and messages. This is the screenshot at the top.
 
+Each desk also shows the teammate's model, thinking effort and tokens used so far; the header shows the run's total tokens.
+
 **Kanban**: every mission by state (queued, in progress, waiting, blocked, done), with owner, time in state and rework bounces.
 
 ![Kanban view: missions grouped by state](images/team-kanban.png)
@@ -69,7 +71,7 @@ Start from [`assets/team.template.js`](assets/team.template.js); [`assets/team.e
 | Key | Contents |
 |---|---|
 | `feature`, `plan`, `startedAt`, `updatedAt` | Run header |
-| `agents[]` | `id`, `role`, `status` (`working` / `waiting` / `blocked` / `idle` / `done`), `since`, `waitingOn`, `mission`, `queue`, `history` of `[status, from, to]`, `log` of `[time, text]` |
+| `agents[]` | `id`, `role`, `model`, `effort`, `tokens`, `status` (`working` / `waiting` / `blocked` / `idle` / `done`), `since`, `waitingOn`, `mission`, `queue`, `history` of `[status, from, to]`, `log` of `[time, text]` |
 | `missions[]` | `id`, `title`, `owner`, `state` (`queued` / `working` / `waiting` / `blocked` / `done`), `since`, optional `waitingOn`, `note`, `bounces` |
 | `messages[]` | `[time, from, to, text]` |
 

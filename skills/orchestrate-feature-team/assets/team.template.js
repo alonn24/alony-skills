@@ -8,6 +8,9 @@ window.TEAM = {
     {
       "id": "orch",
       "role": "Orchestrator",
+      "model": null,
+      "effort": null,
+      "tokens": 0,
       "status": "idle",
       "waitingOn": null,
       "mission": null,
@@ -18,6 +21,9 @@ window.TEAM = {
     {
       "id": "eng",
       "role": "Engineer",
+      "model": null,
+      "effort": null,
+      "tokens": 0,
       "status": "idle",
       "waitingOn": null,
       "mission": null,
@@ -28,6 +34,9 @@ window.TEAM = {
     {
       "id": "rev",
       "role": "Reviewer",
+      "model": null,
+      "effort": null,
+      "tokens": 0,
       "status": "idle",
       "waitingOn": null,
       "mission": null,
@@ -38,6 +47,9 @@ window.TEAM = {
     {
       "id": "des",
       "role": "Designer",
+      "model": null,
+      "effort": null,
+      "tokens": 0,
       "status": "idle",
       "waitingOn": null,
       "mission": null,
@@ -48,6 +60,9 @@ window.TEAM = {
     {
       "id": "qa",
       "role": "QA",
+      "model": null,
+      "effort": null,
+      "tokens": 0,
       "status": "idle",
       "waitingOn": null,
       "mission": null,
@@ -58,6 +73,9 @@ window.TEAM = {
     {
       "id": "dba",
       "role": "DBA",
+      "model": null,
+      "effort": null,
+      "tokens": 0,
       "status": "idle",
       "waitingOn": null,
       "mission": null,
@@ -68,6 +86,9 @@ window.TEAM = {
     {
       "id": "ops",
       "role": "DevOps",
+      "model": null,
+      "effort": null,
+      "tokens": 0,
       "status": "idle",
       "waitingOn": null,
       "mission": null,
