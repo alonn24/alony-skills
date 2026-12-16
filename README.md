@@ -15,6 +15,8 @@ These skills need other skills to work:
 | [superpowers](https://github.com/obra/superpowers) | orchestrate-feature-team builds on `superpowers:subagent-driven-development` | Required |
 | [impeccable](https://github.com/pbakaus/impeccable) | orchestrate-feature-team uses it for UI polish rounds | Optional, for UI work |
 
+orchestrate-feature-team's Team office script also needs Node 18 or later, the same Node that `npx` uses.
+
 ### Claude Code
 
 ```sh

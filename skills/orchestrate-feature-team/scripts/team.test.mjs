@@ -1,0 +1,73 @@
+// Run: node --test skills/orchestrate-feature-team/scripts/team.test.mjs
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "team.mjs");
+const team = (...args) => execFileSync("node", [CLI, ...args], { encoding: "utf8" });
+const state = dir => JSON.parse(fs.readFileSync(path.join(dir, "team.js"), "utf8").replace(/^window\.TEAM = /, "").replace(/;\s*$/, ""));
+
+test("a run from init to done", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "team-test-"));
+  const out = team("init", "--plan", "plans/export.md", "--roles", "eng,rev,dba,sec:Security reviewer", "--dir", dir);
+  assert.match(out, /LINK=file:.*team-view\.html\?src=team\.js/);
+  assert.ok(fs.existsSync(path.join(dir, "team-view.html")));
+  let d = state(dir);
+  assert.deepEqual(d.agents.map(a => a.id), ["orch", "eng", "rev", "dba", "sec"]);
+  assert.equal(d.agents.find(a => a.id === "sec").role, "Security reviewer");
+  assert.equal(d.feature, "export");
+
+  team("mission", "--dir", dir, "m1", "--title", "Schema change", "--owner", "dba");
+  team("mission", "--dir", dir, "m2", "--title", "Endpoint", "--owner", "eng");
+  team("agent", "--dir", dir, "dba", "--status", "working", "--mission", "m1", "--model", "Sonnet 5.5", "--effort", "high");
+  team("agent", "--dir", dir, "eng", "--status", "waiting", "--waiting-on", "dba", "--queue", "m2");
+  team("msg", "--dir", dir, "orch", "dba", "Add", "the", "orders", "partition");
+  team("log", "--dir", dir, "dba", "Started the migration");
+  team("agent", "--dir", dir, "dba", "--status", "done", "--add-tokens", "1200");
+  team("agent", "--dir", dir, "dba", "--add-tokens", "300");
+  team("mission", "--dir", dir, "m1", "--state", "done");
+  team("mission", "--dir", dir, "m2", "--bounce");
+
+  d = state(dir);
+  const dba = d.agents.find(a => a.id === "dba"), eng = d.agents.find(a => a.id === "eng");
+  assert.equal(dba.tokens, 1500);
+  assert.equal(dba.model, "Sonnet 5.5");
+  assert.deepEqual(dba.history.map(h => h[0]), ["idle", "working", "done"]);
+  assert.ok(dba.history.slice(0, -1).every(h => h[2] !== null), "earlier history entries are closed");
+  assert.equal(eng.waitingOn, "dba");
+  assert.deepEqual(eng.queue, ["m2"]);
+  assert.deepEqual(d.messages[0].slice(1), ["orch", "dba", "Add the orders partition"]);
+  assert.equal(dba.log[0][1], "Started the migration");
+  assert.equal(d.missions[0].state, "done");
+  assert.equal(d.missions[1].bounces, 1);
+
+  // init again keeps the run, refreshes the page
+  team("init", "--plan", "plans/export.md", "--dir", dir);
+  assert.equal(state(dir).agents.length, 5);
+  fs.rmSync(dir, { recursive: true });
+});
+
+test("bad input is refused and the file is untouched", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "team-test-"));
+  team("init", "--plan", "p.md", "--dir", dir);
+  const before = fs.readFileSync(path.join(dir, "team.js"), "utf8");
+  for (const args of [
+    ["agent", "--dir", dir, "eng", "--status", "sleeping"],
+    ["agent", "--dir", dir, "nobody", "--status", "idle"],
+    ["agent", "--dir", dir, "eng", "--mission", "m9"],
+    ["agent", "--dir", dir, "eng", "--add-tokens", "about 5k"],
+    ["agent", "--dir", dir, "eng", "--colour", "red"],
+    ["mission", "--dir", dir, "m1"],
+    ["remove-agent", "--dir", dir, "orch"],
+  ]) {
+    const r = spawnSync("node", [CLI, ...args], { encoding: "utf8" });
+    assert.notEqual(r.status, 0, args.join(" "));
+    assert.match(r.stderr, /^team: /);
+  }
+  assert.equal(fs.readFileSync(path.join(dir, "team.js"), "utf8"), before);
+  fs.rmSync(dir, { recursive: true });
+});

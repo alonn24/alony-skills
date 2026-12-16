@@ -48,36 +48,37 @@ If the user names the roles, that is the team. Otherwise pick from this list by 
 
 Put a "Team" section in the plan: each chosen role with a one-line reason, and each skipped role with why. The user's "go" approves the team too. Add, rename or drop teammates when the user asks, at any point in the run ("add a security reviewer", "two engineers: API and web"); add a role yourself only by asking.
 
-Team office is a live page of the run. Its files live in a temp folder, never in the repo (`<skill>` is this skill's folder, `<plan-name>` the plan's file name without extension):
+Team office is a live page of the run. Never write `team.js` yourself: every change goes through `node <skill>/scripts/team.mjs` (`<skill>` is this skill's folder; `T` below stands for that command). It validates the input and writes atomically. `T help` lists every option.
+
+Setup, once the user says go. Pass the plan's team as `--roles`; a custom teammate is `id:Name`:
 
 ```sh
-DIR="${TMPDIR:-/tmp}/team-office/<plan-name>"
-mkdir -p "$DIR"
-cp <skill>/assets/team-view.html "$DIR/"
-cp <skill>/assets/team.template.js "$DIR/team.js"
+T init --plan <plan file> --feature "<feature name>" --roles eng,rev,dba,sec:Security reviewer
 ```
 
-No server. `team.js` is the run's state as JSON behind one prefix: `window.TEAM = { ... };`. The page loads it as a script, which browsers allow from disk, re-reads it every 2 seconds and redraws when it changes. Always keep the `window.TEAM = ` prefix and the closing `;`.
+It copies the page and a fresh `team.js` to a temp folder, never the repo, and prints `DIR=` and `LINK=`. Pass that DIR as `--dir` to every later call. Tell the user the link and ask whether to open it; if yes, run `T open --dir <DIR>`. Record DIR and LINK in the audit. The page needs no server: it reloads `team.js` every 2 seconds.
 
-Tell the user the folder and the link, `file://$DIR/team-view.html?src=team.js` (with `$DIR` expanded), and ask whether to open it for them. If they say yes, run `open "<link>"` (macOS) or `xdg-open "<link>"` (Linux). Record the folder and link in the audit.
+Then add one mission per plan task you will dispatch, and set each teammate's model and effort: what you pass when you spawn it (for example `"Sonnet 5.5"`, `high`). If you pass none, it runs on your own model: give that, with effort `default`. For yourself, give your own model only.
 
-Fill in `team.js`:
+```sh
+T mission --dir <DIR> m1 --title "Export endpoint" --owner eng
+T agent --dir <DIR> eng --model "Sonnet 5.5" --effort high --queue m1
+```
 
-- Header: `feature`, `plan`, and `startedAt` and `updatedAt` as the current ISO time.
-- `agents`: one entry per teammate, plus the orchestrator. The template has every role in the list above: delete the ones not on the team. The ids `orch`, `eng`, `rev`, `des`, `qa`, `dba` and `ops` have their own pixel-art look; any other id (for example `sec`, `eng-web`) gets a generic one, and `role` is the name shown.
-- Each agent's `model` and `effort`: what you pass when you spawn it (for example `"Sonnet 5.5"`, `"high"`). If you pass none, it runs on your own model: write that, and `"default"` for effort. For yourself, write your own model, and leave `effort` null if you don't know it.
-- `missions`: one per plan task you will dispatch: `{ "id", "title", "owner", "state": "queued", "since" }`.
+Call it at every event:
 
-Update it at every event, rewriting the whole file: a dispatch, a return, a message between roles, a teammate starting to wait on another, a teammate added or removed. On each change:
+| Event | Command |
+|---|---|
+| You brief a teammate | `T agent --dir <DIR> eng --status working --mission m1 --queue none` + `T mission --dir <DIR> m1 --state working` + `T msg --dir <DIR> orch eng "<one-line brief>"` |
+| A teammate starts waiting on another | `T agent --dir <DIR> qa --status waiting --waiting-on eng` |
+| A teammate reports back | `T msg --dir <DIR> eng orch "<one-line report>"` + `T log --dir <DIR> eng "<what it did, e.g. commit a1f3c>"` + `T agent --dir <DIR> eng --status idle --add-tokens <n>` |
+| A mission is done | `T mission --dir <DIR> m1 --state done` |
+| QA sends work back | `T mission --dir <DIR> m1 --state working --bounce` |
+| Teammate finished for the run | `T agent --dir <DIR> des --status done --mission none` |
+| Team changes | `T add-agent --dir <DIR> sec --role "Security reviewer"` or `T remove-agent --dir <DIR> des` |
+| Your own work | `T agent --dir <DIR> orch --status working` and `T log --dir <DIR> orch "<line>"` |
 
-- Set the agent's `status` (`working`, `waiting`, `blocked`, `idle`, `done`), `since`, `mission`, `queue`, and `waitingOn` (the agent id it waits on, else `null`).
-- Close the last `history` entry and append `[status, from, null]`.
-- Append `[time, text]` to the agent's `log` and `[time, from, to, text]` to `messages` for each brief or report.
-- Move the mission's `state` and `since`; add `"bounces": n` when QA sends it back.
-- When a subagent returns, add the tokens its result or completion notice reports (total tokens) to its `tokens`; a resumed agent's rounds add up. Leave `tokens` as is when nothing is reported, and don't estimate. The page shows each teammate's total and the run's sum.
-- Set `updatedAt`.
-
-The page tolerates a half-written file and missing fields. See `assets/team.example.json` for a full run.
+`--add-tokens` takes the total tokens the subagent's result or completion notice reports, per round; they add up. When nothing is reported, leave it out; never estimate. If a command fails, read its error and fix the call; don't edit the file instead.
 
 ## Brief template
 
@@ -110,5 +111,5 @@ Do not start QA while UI decisions are open: QA edits made before a decision lan
 1. Sweep every plan checkbox; stale ones are the usual miss.
 2. List leftovers: dev data, untracked files, unverified claims, shared-style side effects on other pages.
 3. Commit only what the user named, push only on request, confirm servers are up if the user asked for them to stay.
-4. Tell the user the Team office files stay in the temp folder, and its link.
+4. Set every teammate to `done`, and tell the user the Team office link and that its files stay in the temp folder.
 5. Final report: what shipped, where it lives, what was checked by you versus reported, what is open, and the exact next command.

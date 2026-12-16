@@ -1,0 +1,227 @@
+#!/usr/bin/env node
+// Team office state CLI: the only writer of team.js. No dependencies.
+// Run `node team.mjs help` for the commands.
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { spawn } from "node:child_process";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const ASSETS = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "assets");
+const PREFIX = "window.TEAM = ";
+const AGENT_STATES = ["working", "waiting", "blocked", "idle", "done"];
+const MISSION_STATES = ["queued", "working", "waiting", "blocked", "done"];
+
+const HELP = `Team office: node team.mjs <command> [args]
+
+  init --plan <file> [--feature <name>] [--roles eng,rev,qa,sec:Security reviewer] [--dir <dir>]
+      Copy the page and a fresh team.js into a temp folder (kept if it exists). Prints DIR and LINK.
+      Roles: ids from the template (eng rev des qa dba ops); id:Name adds a custom one. orch is always in.
+  open --dir <dir>                       Open the page in the default browser.
+  add-agent --dir <dir> <id> --role <name> [--model <m>] [--effort <e>]
+  remove-agent --dir <dir> <id>
+  agent --dir <dir> <id> [--status <s>] [--mission <id|none>] [--waiting-on <id|none>]
+        [--queue <id,id|none>] [--model <m>] [--effort <e>] [--add-tokens <n>]
+      status: ${AGENT_STATES.join(" ")}
+  mission --dir <dir> <id> [--title <t>] [--owner <agent>] [--state <s>] [--waiting-on <id|none>] [--note <t>] [--bounce]
+      Creates the mission when new (needs --title and --owner). state: ${MISSION_STATES.join(" ")}
+  msg --dir <dir> <from> <to> <text...>  A brief, report or question between two agents.
+  log --dir <dir> <agent> <text...>      A line in one agent's mission log.
+  show --dir <dir>                       Print a one-line-per-agent summary.`;
+
+function fail(msg) { console.error(`team: ${msg}`); process.exit(1); }
+
+function parse(argv) {
+  const flags = {}, pos = [];
+  const bools = new Set(["bounce"]);
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (!a.startsWith("--")) { pos.push(a); continue; }
+    const k = a.slice(2);
+    if (bools.has(k)) { flags[k] = true; continue; }
+    if (i + 1 >= argv.length) fail(`--${k} needs a value`);
+    flags[k] = argv[++i];
+  }
+  return { flags, pos };
+}
+
+function allow(flags, names) {
+  for (const k of Object.keys(flags)) if (!names.includes(k)) fail(`unknown option --${k}`);
+}
+
+export function readState(dir) {
+  const file = path.join(dir, "team.js");
+  if (!fs.existsSync(file)) fail(`no team.js in ${dir}; run init first`);
+  const text = fs.readFileSync(file, "utf8").trim();
+  if (!text.startsWith(PREFIX)) fail(`${file} does not start with "${PREFIX}"`);
+  return JSON.parse(text.slice(PREFIX.length).replace(/;\s*$/, ""));
+}
+
+export function writeState(dir, data, now = new Date().toISOString()) {
+  data.updatedAt = now;
+  const file = path.join(dir, "team.js"), tmp = file + ".tmp";
+  fs.writeFileSync(tmp, PREFIX + JSON.stringify(data, null, 2) + ";\n");
+  fs.renameSync(tmp, file); // atomic: the page never reads a half-written file
+}
+
+const agentOf = (d, id) => d.agents.find(a => a.id === id) || fail(`no agent "${id}" (have: ${d.agents.map(a => a.id).join(", ")})`);
+const missionOf = (d, id) => d.missions.find(m => m.id === id);
+const none = v => v === "none" ? null : v;
+
+function setStatus(a, status, now) {
+  if (!AGENT_STATES.includes(status)) fail(`status must be one of: ${AGENT_STATES.join(", ")}`);
+  if (a.status === status) return;
+  const last = a.history[a.history.length - 1];
+  if (last && last[2] === null) last[2] = now;
+  a.history.push([status, now, null]);
+  a.status = status; a.since = now;
+  if (status !== "waiting" && status !== "blocked") a.waitingOn = null;
+}
+
+function newAgent(id, role) {
+  if (!/^[\w-]+$/.test(id)) fail(`agent id "${id}" must be letters, digits, - or _`);
+  return { id, role, model: null, effort: null, tokens: 0, status: "idle", waitingOn: null, mission: null, queue: [], history: [], log: [] };
+}
+
+function init(flags) {
+  allow(flags, ["plan", "feature", "roles", "dir"]);
+  if (!flags.plan) fail("init needs --plan <file>");
+  const name = path.basename(flags.plan).replace(/\.[^.]+$/, "");
+  const dir = path.resolve(flags.dir || path.join(os.tmpdir(), "team-office", name));
+  fs.mkdirSync(dir, { recursive: true });
+  fs.copyFileSync(path.join(ASSETS, "team-view.html"), path.join(dir, "team-view.html")); // always the current page
+  if (!fs.existsSync(path.join(dir, "team.js"))) {
+    const tpl = fs.readFileSync(path.join(ASSETS, "team.template.js"), "utf8").trim();
+    const d = JSON.parse(tpl.slice(PREFIX.length).replace(/;\s*$/, ""));
+    const now = new Date().toISOString();
+    Object.assign(d, { feature: flags.feature || name, plan: flags.plan, startedAt: now });
+    if (flags.roles) {
+      const want = flags.roles.split(",").map(s => s.trim()).filter(Boolean);
+      const keep = new Set(["orch", ...want.map(r => r.split(":")[0])]);
+      const known = new Set(d.agents.map(a => a.id));
+      d.agents = d.agents.filter(a => keep.has(a.id));
+      for (const r of want) {
+        const [id, ...rest] = r.split(":");
+        if (known.has(id)) continue;
+        if (!rest.length) fail(`unknown role "${id}": use ${id}:<Name> for a custom teammate`);
+        d.agents.push(newAgent(id, rest.join(":")));
+      }
+    }
+    for (const a of d.agents) { a.since = now; a.history = [["idle", now, null]]; }
+    writeState(dir, d, now);
+  }
+  console.log(`DIR=${dir}\nLINK=${pathToFileURL(path.join(dir, "team-view.html")).href}?src=team.js`);
+}
+
+function open(flags) {
+  allow(flags, ["dir"]);
+  const link = `${pathToFileURL(path.join(path.resolve(flags.dir), "team-view.html")).href}?src=team.js`;
+  const [cmd, args] = process.platform === "darwin" ? ["open", [link]]
+    : process.platform === "win32" ? ["cmd", ["/c", "start", "", link]] : ["xdg-open", [link]];
+  spawn(cmd, args, { stdio: "ignore", detached: true }).unref();
+  console.log(`Opened ${link}`);
+}
+
+export function run(argv, now = new Date().toISOString()) {
+  const [cmd, ...rest] = argv;
+  const { flags, pos } = parse(rest);
+  if (!cmd || cmd === "help" || cmd === "--help") return console.log(HELP);
+  if (cmd === "init") return init(flags);
+  if (cmd === "open") return open(flags);
+  if (!flags.dir) fail(`${cmd} needs --dir <dir> (printed by init)`);
+  const dir = path.resolve(flags.dir), d = readState(dir);
+  const text = () => pos.slice(cmd === "msg" ? 2 : 1).join(" ") || fail(`${cmd} needs text`);
+
+  switch (cmd) {
+    case "add-agent": {
+      allow(flags, ["dir", "role", "model", "effort"]);
+      const [id] = pos;
+      if (!id || !flags.role) fail("add-agent needs <id> --role <name>");
+      if (d.agents.some(a => a.id === id)) fail(`agent "${id}" already exists`);
+      const a = newAgent(id, flags.role);
+      Object.assign(a, { model: flags.model ?? null, effort: flags.effort ?? null, since: now, history: [["idle", now, null]] });
+      d.agents.push(a);
+      break;
+    }
+    case "remove-agent": {
+      allow(flags, ["dir"]);
+      const a = agentOf(d, pos[0]);
+      if (a.id === "orch") fail("the orchestrator stays");
+      d.agents = d.agents.filter(x => x !== a);
+      for (const x of d.agents) if (x.waitingOn === a.id) x.waitingOn = null;
+      break;
+    }
+    case "agent": {
+      allow(flags, ["dir", "status", "mission", "waiting-on", "queue", "model", "effort", "add-tokens"]);
+      const a = agentOf(d, pos[0]);
+      if (flags.status) setStatus(a, flags.status, now);
+      if ("mission" in flags) {
+        const m = none(flags.mission);
+        if (m && !missionOf(d, m)) fail(`no mission "${m}"; create it with: mission ${m} --title ... --owner ${a.id}`);
+        a.mission = m;
+      }
+      if ("waiting-on" in flags) {
+        const w = none(flags["waiting-on"]);
+        if (w) { agentOf(d, w); if (w === a.id) fail("an agent can't wait on itself"); }
+        a.waitingOn = w;
+      }
+      if ("queue" in flags) {
+        a.queue = flags.queue === "none" ? [] : flags.queue.split(",").map(s => s.trim()).filter(Boolean);
+        for (const m of a.queue) if (!missionOf(d, m)) fail(`no mission "${m}" for the queue`);
+      }
+      if ("model" in flags) a.model = none(flags.model);
+      if ("effort" in flags) a.effort = none(flags.effort);
+      if ("add-tokens" in flags) {
+        const n = Number(flags["add-tokens"]);
+        if (!Number.isInteger(n) || n < 0) fail("--add-tokens takes a whole number of tokens, as reported");
+        a.tokens = (a.tokens || 0) + n;
+      }
+      break;
+    }
+    case "mission": {
+      allow(flags, ["dir", "title", "owner", "state", "waiting-on", "note", "bounce"]);
+      const [id] = pos;
+      if (!id) fail("mission needs <id>");
+      let m = missionOf(d, id);
+      if (!m) {
+        if (!flags.title || !flags.owner) fail(`new mission "${id}" needs --title and --owner`);
+        m = { id, title: flags.title, owner: flags.owner, state: "queued", since: now };
+        d.missions.push(m);
+      }
+      if (flags.title) m.title = flags.title;
+      if (flags.owner) { agentOf(d, flags.owner); m.owner = flags.owner; }
+      if (flags.state) {
+        if (!MISSION_STATES.includes(flags.state)) fail(`state must be one of: ${MISSION_STATES.join(", ")}`);
+        if (m.state !== flags.state) { m.state = flags.state; m.since = now; }
+        if (m.state !== "waiting" && m.state !== "blocked") delete m.waitingOn;
+      }
+      if ("waiting-on" in flags) { const w = none(flags["waiting-on"]); if (w) { agentOf(d, w); m.waitingOn = w; } else delete m.waitingOn; }
+      if ("note" in flags) { if (flags.note === "none") delete m.note; else m.note = flags.note; }
+      if (flags.bounce) m.bounces = (m.bounces || 0) + 1;
+      break;
+    }
+    case "msg": {
+      allow(flags, ["dir"]);
+      const [from, to] = pos;
+      agentOf(d, from); agentOf(d, to);
+      d.messages.push([now, from, to, text()]);
+      break;
+    }
+    case "log": {
+      allow(flags, ["dir"]);
+      agentOf(d, pos[0]).log.push([now, text()]);
+      break;
+    }
+    case "show": {
+      allow(flags, ["dir"]);
+      for (const a of d.agents)
+        console.log(`${a.id.padEnd(8)} ${a.status.padEnd(8)} mission=${a.mission ?? "-"} waitingOn=${a.waitingOn ?? "-"} queue=${a.queue.join(",") || "-"} tokens=${a.tokens || 0}`);
+      console.log(`missions: ${d.missions.map(m => `${m.id}:${m.state}`).join(" ") || "-"}; messages: ${d.messages.length}`);
+      return;
+    }
+    default: fail(`unknown command "${cmd}". Run: node team.mjs help`);
+  }
+  writeState(dir, d, now);
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) run(process.argv.slice(2));

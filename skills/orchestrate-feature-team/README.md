@@ -36,9 +36,9 @@ The plan lists the chosen roles with a reason for each, and the skipped ones wit
 
 ## Team office
 
-At setup the orchestrator puts the page and a `team.js` state file (from [`assets/team.template.js`](assets/team.template.js)) in a temp folder, `$TMPDIR/team-office/<plan-name>/`, so nothing lands in your repo. It gives you the link and offers to open it in your browser. It then rewrites `team.js` at every dispatch, return and message.
+The orchestrator never edits the page's data by hand. It calls [`scripts/team.mjs`](scripts/team.mjs) (Node, no dependencies): `init` copies the page and a fresh `team.js` to a temp folder, `$TMPDIR/team-office/<plan-name>/`, so nothing lands in your repo, and prints the link, which the orchestrator offers to open. Then one command per event (`agent`, `mission`, `msg`, `log`, `add-agent`, `remove-agent`) updates `team.js`. The script checks every value and writes the file atomically.
 
-No server is needed. `team.js` is plain JSON behind one prefix, `window.TEAM = { ... };`. Browsers won't let a page opened from disk read a JSON file, but they do let it load a script, so the page reloads `team.js` as a script every 2 seconds and redraws when it changed. A half-written file is skipped and the last good data stays on screen.
+No server is needed. `team.js` is plain JSON behind one prefix, `window.TEAM = { ... };`. Browsers won't let a page opened from disk read a JSON file, but they do let it load a script, so the page reloads `team.js` as a script every 2 seconds and redraws when it changed.
 
 **Office**: each teammate at a desk with their current mission, arrows for who is waiting on whom, and a red banner naming the bottleneck. Click a desk for its mission log and messages. This is the screenshot at the top.
 
@@ -56,17 +56,22 @@ Each desk also shows the teammate's model, thinking effort and tokens used so fa
 
 Open `assets/team-view.html` directly to see the built-in sample data.
 
-To watch a run by hand, put a `team.js` next to the page and open `team-view.html?src=team.js`:
+To drive a run by hand:
 
 ```sh
-cp assets/team-view.html /some/folder/
-cp assets/team.template.js /some/folder/team.js
-open "file:///some/folder/team-view.html?src=team.js"
+node scripts/team.mjs init --plan plans/export.md --roles eng,rev,qa   # prints DIR and LINK
+node scripts/team.mjs open --dir <DIR>
+node scripts/team.mjs mission --dir <DIR> m1 --title "Export endpoint" --owner eng
+node scripts/team.mjs agent --dir <DIR> eng --status working --mission m1 --model "Sonnet 5.5" --effort high
+node scripts/team.mjs msg --dir <DIR> orch eng "Build the export endpoint"
+node scripts/team.mjs help    # every command and option
 ```
+
+Tests: `node --test scripts/team.test.mjs`.
 
 ### State file
 
-Start from [`assets/team.template.js`](assets/team.template.js); [`assets/team.example.json`](assets/team.example.json) is a full run (as plain JSON: add the `window.TEAM = ` prefix to use it).
+Written by the script; shown here for reference. [`assets/team.example.json`](assets/team.example.json) is a full run.
 
 | Key | Contents |
 |---|---|
@@ -82,7 +87,9 @@ All times are ISO 8601. The ids `orch`, `eng`, `rev`, `des`, `qa`, `dba` and `op
 ```
 SKILL.md                     the skill
 assets/team-view.html        Team office page (one static file, no build)
-assets/team.template.js      starting state for a new run
+assets/team.template.js      starting state the script copies
+scripts/team.mjs             the only writer of team.js
+scripts/team.test.mjs        its tests
 assets/team.example.json     sample run
 images/                      screenshots for this README
 ```
