@@ -2,45 +2,82 @@
 
 Alon's agent skills, one folder per skill under `skills/`.
 
-## orchestrate-feature-team
+| Skill | What it does |
+|---|---|
+| [orchestrate-feature-team](skills/orchestrate-feature-team/SKILL.md) | Runs a committed plan with a team of background subagents, keeps an execution audit, and ships a live "Team office" page |
 
-An agent skill that runs a committed plan with a team of background subagents (engineer, QA, reviewer, designer). The orchestrator briefs, verifies, records and reports, and keeps an execution audit.
-
-It also ships **Team office**, a live page that shows the team at work: pixel-art teammates at desks, who is waiting on whom, the current bottleneck, a Kanban board and a timeline.
-
-### Install
+## Install
 
 With the [skills CLI](https://github.com/vercel-labs/skills):
 
 ```sh
-# from GitHub, once pushed
+# from GitHub
 npx skills add alonn24/alony-skills
 
 # or from a local clone
 npx skills add ./alony-skills
 ```
 
-Manual install for Claude Code: link or copy `skills/orchestrate-feature-team` into `~/.claude/skills/`.
+Manual install for Claude Code: link or copy a skill folder into `~/.claude/skills/`:
 
-### Layout
+```sh
+git clone https://github.com/alonn24/alony-skills.git
+ln -s "$PWD/alony-skills/skills/orchestrate-feature-team" ~/.claude/skills/
+```
 
-```
-skills/orchestrate-feature-team/
-  SKILL.md                  the skill
-  assets/team-view.html     Team office page (one static file)
-  assets/team.example.json  sample team state for trying the live view
-PRODUCT.md, DESIGN.md, .impeccable/   design notes for the page (not installed)
-```
+## orchestrate-feature-team
+
+Runs a committed plan with a team of background subagents (engineer, QA, reviewer, designer). The orchestrator briefs, verifies, records and reports. It does not write product code.
+
+**Triggers:** "create teammates", "you are the orchestrator", "execution audit", or asking to run a plan with a team of subagents.
+
+**Builds on** `superpowers:subagent-driven-development`, with these differences:
+
+- Product and UX decisions go to you as a question with 2-4 options. Technical choices are ruled on and logged.
+- Roles persist across rounds: the engineer and QA are resumed, not respawned.
+- The plan is committed first, and the build waits for your explicit "go".
+- Git stays conservative: no push, merge or force-push unless you ask, and teammates stage explicit paths only.
+
+**Flow:** engineer → reviewer (read-only) → engineer fixes → designer pass 1 → fixes → polish rounds → designer pass 2 → QA once, last → final verification → report.
+
+**Audit:** a `<plan>.audit.md` file next to the plan holds the rules in force, the timeline, the pending list and a handoff log. After every return the orchestrator re-runs the cheap gates (git log/status, type check, unit suite, line caps) and keeps three separate lists: *Verified by me*, *Reported only*, *Not run by anyone*.
 
 ### Team office
 
-Open `assets/team-view.html` directly to see built-in sample data.
+A live page that shows the team at work: pixel-art teammates at desks, who is waiting on whom, the current bottleneck, a Kanban board and a timeline.
 
-To watch a real run, serve a folder that contains both the page and the run's state file, then point the page at the file:
+![Team office showing the sample run](docs/team-office.png)
+
+Open `skills/orchestrate-feature-team/assets/team-view.html` directly to see the built-in sample data.
+
+To watch a real run, serve a folder that holds both the page and the run's state file, then point the page at the file:
 
 ```sh
 python3 -m http.server
 # open http://localhost:8000/team-view.html?src=path/to/plan.team.json
 ```
 
-The page checks the file every 2 seconds and re-renders when it changes. The format is the one in `assets/team.example.json`: `agents`, `missions` and `messages`, with ISO timestamps.
+The page re-reads the file every 2 seconds and re-renders when it changes. The state file looks like [`assets/team.example.json`](skills/orchestrate-feature-team/assets/team.example.json):
+
+| Key | Contents |
+|---|---|
+| `feature`, `plan`, `startedAt`, `updatedAt` | Run header |
+| `agents[]` | `id`, `role`, `status` (`working` / `waiting` / `done`), `since`, `waitingOn`, `mission`, `queue`, `history` of `[status, from, to]`, `log` of `[time, text]` |
+| `missions[]` | `id`, `title`, `owner`, `state` (`queued` / `working` / `waiting` / `done`), `since` |
+| `messages[]` | `[time, from, to, text]` |
+
+All times are ISO 8601.
+
+## Repo layout
+
+```
+skills/orchestrate-feature-team/
+  SKILL.md                  the skill
+  assets/team-view.html     Team office page (one static file, no build)
+  assets/team.example.json  sample team state for trying the live view
+docs/team-office.png        screenshot used above
+PRODUCT.md, DESIGN.md       product and design notes for the Team office page
+.impeccable/                design tooling state (not installed)
+```
+
+Only `skills/` is installed; everything else is for working on the skills.
