@@ -279,7 +279,7 @@ test("note appends the audit line and syncs", () => {
   team("docs", "--dir", dir, "--audit", audit);
   run(["note", "--dir", dir, "orch", "Chose", "SQLite"], "2026-12-17T10:05:00"); // no Z: local time
   run(["note", "--dir", dir, "eng", "Done"], "2026-12-17T10:06:00");
-  assert.equal(fs.readFileSync(audit, "utf8"), "# Audit log\n\n- [2026-12-17 10:05] orch: Chose SQLite\n- [2026-12-17 10:06] eng: Done\n");
+  assert.equal(fs.readFileSync(audit, "utf8"), "# Execution audit\n\n## Rules in force\n\n## Timeline\n\n## Pending\n\n## Handoff log\n\n## Notes\n- [2026-12-17 10:05] orch: Chose SQLite\n- [2026-12-17 10:06] eng: Done\n");
   assert.equal(docs(dir).audit.text, fs.readFileSync(audit, "utf8"));
   fails(/nobody/, "note", "--dir", dir, "nobody", "x");
   fs.rmSync(dir, { recursive: true });
@@ -308,5 +308,54 @@ test("init --audit stores the path; a 2000-line file syncs", () => {
   fs.writeFileSync(big, Array.from({ length: 2000 }, (_, i) => `- line ${i}`).join("\n") + "\n");
   team("docs", "--dir", dir, "--plan", big);
   assert.equal(team("sync", "--dir", dir).trim(), "SYNCED plan=2000 audit=1");
+  fs.rmSync(dir, { recursive: true });
+});
+
+test("a done mission frees its working owner; phase done ends every agent", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "team-test-"));
+  team("init", "--feature", "F", "--roles", "eng,rev", "--dir", dir);
+  team("mission", "--dir", dir, "m1", "--title", "A", "--owner", "eng");
+  team("mission", "--dir", dir, "m2", "--title", "B", "--owner", "eng");
+  team("agent", "--dir", dir, "eng", "--status", "working", "--mission", "m1");
+  team("mission", "--dir", dir, "m2", "--state", "done"); // not eng's current mission: eng keeps working
+  assert.equal(state(dir).agents.find(a => a.id === "eng").status, "working");
+  team("mission", "--dir", dir, "m1", "--state", "done");
+  const eng = state(dir).agents.find(a => a.id === "eng");
+  assert.equal(eng.status, "idle");
+  assert.equal(eng.mission, null);
+  team("agent", "--dir", dir, "rev", "--status", "working");
+  team("phase", "--dir", dir, "done");
+  const d = state(dir);
+  assert.ok(d.agents.every(a => a.status === "done" && a.mission === null && a.waitingOn === null));
+  fs.rmSync(dir, { recursive: true });
+});
+
+test("sync and open refresh a stale page copy", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "team-test-"));
+  team("init", "--feature", "F", "--dir", dir);
+  fs.writeFileSync(path.join(dir, "team-view.html"), "old page");
+  team("sync", "--dir", dir);
+  const asset = path.join(path.dirname(CLI), "..", "assets", "team-view.html");
+  assert.equal(fs.readFileSync(path.join(dir, "team-view.html"), "utf8"), fs.readFileSync(asset, "utf8"));
+  fs.rmSync(dir, { recursive: true });
+});
+
+test("docs --audit creates the audit skeleton; tick ticks one plan box and syncs", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "team-test-"));
+  const plan = path.join(dir, "p.md"), aud = path.join(dir, "p.audit.md");
+  fs.writeFileSync(plan, "# P\n- [ ] **Step 1:** Write tests\n- [ ] **Step 2:** Run tests\n- [ ] Run tests again\n");
+  team("init", "--feature", "F", "--dir", dir);
+  team("docs", "--dir", dir, "--plan", plan, "--audit", aud);
+  const a = fs.readFileSync(aud, "utf8");
+  for (const h of ["## Rules in force", "## Timeline", "## Pending", "## Handoff log"]) assert.ok(a.includes(h), h);
+  fs.writeFileSync(aud, "# kept\n");
+  team("docs", "--dir", dir, "--audit", aud); // existing audit is never overwritten
+  assert.equal(fs.readFileSync(aud, "utf8"), "# kept\n");
+  assert.notEqual(spawnSync("node", [CLI, "tick", "--dir", dir, "Run tests"]).status, 0); // two open boxes match
+  team("tick", "--dir", dir, "Step 1:");
+  team("tick", "--dir", dir, "--report-only", "Step 2:");
+  assert.equal(fs.readFileSync(plan, "utf8"), "# P\n- [x] **Step 1:** Write tests\n- [x] **Step 2:** Run tests *(report only)*\n- [ ] Run tests again\n");
+  assert.match(fs.readFileSync(path.join(dir, "docs.js"), "utf8"), /\[x\] \*\*Step 1/);
+  assert.notEqual(spawnSync("node", [CLI, "tick", "--dir", dir, "nope"]).status, 0);
   fs.rmSync(dir, { recursive: true });
 });

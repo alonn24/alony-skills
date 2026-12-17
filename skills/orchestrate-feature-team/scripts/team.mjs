@@ -21,15 +21,17 @@ const HELP = `Team office: node team.mjs <command> [args]
       Needs --plan or --feature; the folder is named after the plan file, else a slug of the feature. Copy the page and a fresh team.js into a temp folder (kept if it exists). Prints DIR and LINK.
       Roles: ids from the template (prod stk eng rev des qa dba ops); id:Name adds a custom one. orch is always in.
   phase --dir <dir> <phase> [--plan <file>]
-      phase: ${PHASES.join(" ")}. Logs "phase: <phase>" on orch.
+      phase: ${PHASES.join(" ")}. Logs "phase: <phase>" on orch. "done" sets every agent done, no mission.
   session --dir <dir>                    New session: every agent that ever ran must compact. Prints COMPACT=<ids|none>.
   roster --dir <dir>                     Markdown table of id, role, model, effort.
   next --dir <dir>                       Missions ready to start, the first per owner: "<missionId> <owner>" per line, or none.
   drift --dir <dir> <missionId> --verdict ${VERDICTS.join("|")} <text...>
       Log a deviation from the plan and what Product decided.
   docs --dir <dir> [--plan <file>] [--audit <file>]
-      Set the plan and audit file paths (use absolute paths; sync reads them as given).
-  sync --dir <dir>                       Copy the plan and audit text into docs.js for the page. Prints SYNCED plan=<lines|-> audit=<lines|->.
+      Set the plan and audit file paths (use absolute paths; sync reads them as given). A missing audit file is created with its sections.
+  sync --dir <dir>                       Copy the plan and audit text into docs.js and refresh the page. Prints SYNCED plan=<lines|-> audit=<lines|->.
+  tick --dir <dir> [--report-only] <text...>
+      Tick the one open plan box whose line contains <text> (fails on 0 or 2+ matches), then sync.
   note --dir <dir> <who> <text...>       Append "- [YYYY-MM-DD HH:MM] <who>: <text>" to the audit file, then sync.
   open --dir <dir>                       Open the page in the default browser.
   add-agent --dir <dir> <id> --role <name> [--model <m>] [--effort <e>]
@@ -39,6 +41,7 @@ const HELP = `Team office: node team.mjs <command> [args]
       status: ${AGENT_STATES.join(" ")}
   mission --dir <dir> <id> [--title <t>] [--owner <agent>] [--state <s>] [--waiting-on <id|none>] [--note <t>] [--bounce] [--depends <id,id|none>]
       Creates the mission when new (needs --title and --owner). state: ${MISSION_STATES.join(" ")}
+      --state done sets the owner idle (mission none) when this was its current mission.
   msg --dir <dir> <from> <to> <text...>  A brief, report or question between two agents.
   log --dir <dir> <agent> <text...>      A line in one agent's mission log.
   show --dir <dir>                       Print a one-line-per-agent summary.`;
@@ -47,7 +50,7 @@ function fail(msg) { console.error(`team: ${msg}`); process.exit(1); }
 
 function parse(argv) {
   const flags = {}, pos = [];
-  const bools = new Set(["bounce", "compacted"]);
+  const bools = new Set(["bounce", "compacted", "report-only"]);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (!a.startsWith("--")) { pos.push(a); continue; }
@@ -123,6 +126,11 @@ function sync(dir, d, now) {
   return `SYNCED plan=${counts[0]} audit=${counts[1]}`;
 }
 
+// Always the current page: a run folder made before a page change would otherwise keep the old one.
+const copyPage = dir => fs.copyFileSync(path.join(ASSETS, "team-view.html"), path.join(dir, "team-view.html"));
+
+const AUDIT_SKELETON = "# Execution audit\n\n## Rules in force\n\n## Timeline\n\n## Pending\n\n## Handoff log\n\n## Notes\n";
+
 function init(flags) {
   allow(flags, ["plan", "feature", "roles", "dir", "audit"]);
   if (!flags.plan && !flags.feature) fail("init needs --plan or --feature");
@@ -133,12 +141,13 @@ function init(flags) {
   if (!name || name === "." || name === "..") fail("init can't make a folder name from that --plan or --feature; pass --dir");
   const dir = path.resolve(flags.dir || path.join(os.tmpdir(), "team-office", name));
   fs.mkdirSync(dir, { recursive: true });
-  fs.copyFileSync(path.join(ASSETS, "team-view.html"), path.join(dir, "team-view.html")); // always the current page
+  copyPage(dir);
   if (!fs.existsSync(path.join(dir, "team.js"))) {
     const tpl = fs.readFileSync(path.join(ASSETS, "team.template.js"), "utf8").trim();
     const d = JSON.parse(tpl.slice(PREFIX.length).replace(/;\s*$/, ""));
     const now = new Date().toISOString();
     Object.assign(d, { feature: flags.feature || name, plan: flags.plan || "", audit: flags.audit || "", startedAt: now });
+    if (flags.audit && !fs.existsSync(flags.audit)) fs.writeFileSync(flags.audit, AUDIT_SKELETON);
     if (flags.roles) {
       const want = flags.roles.split(",").map(s => s.trim()).filter(Boolean);
       const keep = new Set(["orch", ...want.map(r => r.split(":")[0])]);
@@ -160,6 +169,7 @@ function init(flags) {
 
 function open(flags) {
   allow(flags, ["dir"]);
+  copyPage(path.resolve(flags.dir));
   const link = `${pathToFileURL(path.join(path.resolve(flags.dir), "team-view.html")).href}?src=team.js`;
   const [cmd, args] = process.platform === "darwin" ? ["open", [link]]
     : process.platform === "win32" ? ["cmd", ["/c", "start", "", link]] : ["xdg-open", [link]];
@@ -176,7 +186,7 @@ export function run(argv, now = new Date().toISOString()) {
   if (!flags.dir) fail(`${cmd} needs --dir <dir> (printed by init)`);
   const dir = path.resolve(flags.dir), d = readState(dir);
   d.phase ??= "preflight"; d.session ??= 1; d.drifts ??= []; d.audit ??= ""; // old team.js files lack these
-  const text = () => pos.slice(cmd === "msg" ? 2 : 1).join(" ") || fail(`${cmd} needs text`);
+  const text = () => pos.slice(cmd === "msg" ? 2 : cmd === "tick" ? 0 : 1).join(" ") || fail(`${cmd} needs text`);
 
   switch (cmd) {
     case "add-agent": {
@@ -256,6 +266,9 @@ export function run(argv, now = new Date().toISOString()) {
         if (!MISSION_STATES.includes(flags.state)) fail(`state must be one of: ${MISSION_STATES.join(", ")}`);
         if (m.state !== flags.state) { m.state = flags.state; m.since = now; }
         if (m.state !== "waiting" && m.state !== "blocked") delete m.waitingOn;
+        // a finished mission frees its owner, so nobody is left "working" on done work
+        const o = d.agents.find(a => a.id === m.owner);
+        if (m.state === "done" && o?.mission === id && o.status !== "done") { setStatus(o, "idle", now); o.mission = null; }
       }
       if ("waiting-on" in flags) { const w = none(flags["waiting-on"]); if (w) { agentOf(d, w); m.waitingOn = w; } else delete m.waitingOn; }
       if ("note" in flags) { if (flags.note === "none") delete m.note; else m.note = flags.note; }
@@ -278,11 +291,12 @@ export function run(argv, now = new Date().toISOString()) {
       allow(flags, ["dir", "plan", "audit"]);
       if (!flags.plan && !flags.audit) fail("docs needs --plan <file> or --audit <file>");
       if (flags.plan) d.plan = flags.plan;
-      if (flags.audit) d.audit = flags.audit;
+      if (flags.audit) { d.audit = flags.audit; if (!fs.existsSync(d.audit)) fs.writeFileSync(d.audit, AUDIT_SKELETON); }
       break;
     }
     case "sync": {
       allow(flags, ["dir"]);
+      copyPage(dir);
       console.log(sync(dir, d, now));
       return;
     }
@@ -294,8 +308,25 @@ export function run(argv, now = new Date().toISOString()) {
       const t = new Date(now), p = n => String(n).padStart(2, "0");
       const stamp = `${t.getFullYear()}-${p(t.getMonth() + 1)}-${p(t.getDate())} ${p(t.getHours())}:${p(t.getMinutes())}`;
       const line = `- [${stamp}] ${who}: ${text()}\n`;
-      if (!fs.existsSync(d.audit)) fs.writeFileSync(d.audit, "# Audit log\n\n");
+      if (!fs.existsSync(d.audit)) fs.writeFileSync(d.audit, AUDIT_SKELETON);
       fs.appendFileSync(d.audit, line);
+      sync(dir, d, now);
+      return;
+    }
+    case "tick": {
+      allow(flags, ["dir", "report-only"]);
+      if (!d.plan) fail("tick needs a plan file: run docs --plan <file> first");
+      const want = text();
+      let plan;
+      try { plan = fs.readFileSync(d.plan, "utf8"); } catch { fail(`cannot read ${d.plan}`); }
+      const lines = plan.split("\n"), hits = [];
+      lines.forEach((l, i) => { if (/^\s*[-*] \[ \] /.test(l) && l.includes(want)) hits.push(i); });
+      if (hits.length !== 1) fail(`tick needs exactly one open box containing "${want}"; found ${hits.length}`);
+      const i = hits[0];
+      lines[i] = lines[i].replace("[ ]", "[x]") + (flags["report-only"] ? " *(report only)*" : "");
+      fs.writeFileSync(d.plan, lines.join("\n"));
+      copyPage(dir);
+      console.log(`TICKED ${lines[i].trim()}`);
       sync(dir, d, now);
       return;
     }
@@ -306,6 +337,7 @@ export function run(argv, now = new Date().toISOString()) {
       d.phase = p;
       if (flags.plan) d.plan = flags.plan;
       agentOf(d, "orch").log.push([now, `phase: ${p}`]);
+      if (p === "done") for (const a of d.agents) { setStatus(a, "done", now); a.mission = null; a.queue = []; }
       break;
     }
     case "session": {

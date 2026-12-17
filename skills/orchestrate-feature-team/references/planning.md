@@ -19,7 +19,7 @@ When the plan is written and committed by Product (explicit path, no push): set 
 ## On approval
 
 1. `T phase --dir <DIR> building`.
-2. Create `<plan>.audit.md` next to the plan: rules in force, timeline, pending list, handoff log. Tell the user where it is. Register both files: `T docs --dir <DIR> --plan <plan file> --audit <audit file>`, then `T sync --dir <DIR>`.
-3. Add an "Execution progress" checklist to the plan. Tick a box only for work you saw evidence for; write "report only" when you could not check.
+2. Register the plan and its audit, `<plan>.audit.md` next to the plan: `T docs --dir <DIR> --plan <plan file> --audit <audit file>` (absolute paths). It creates the audit with its sections (rules in force, timeline, pending, handoff log, notes) when missing. Then `T sync --dir <DIR>` and tell the user where the audit is.
+3. Progress is the plan's own step boxes. Tick one only for work you saw evidence for: `T tick --dir <DIR> "<unique text of the step>"`; add `--report-only` when you could not check it yourself.
 4. Add the plan's team: `T add-agent --dir <DIR> eng --role Engineer`, and so on, with `--model` and `--effort` as agreed.
 5. One mission per plan task, with dependencies: `T mission --dir <DIR> m2 --title "..." --owner eng --depends m1`. Queue them: `T agent --dir <DIR> eng --queue m1`.

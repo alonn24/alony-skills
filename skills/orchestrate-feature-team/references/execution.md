@@ -27,7 +27,7 @@ Only if the user asked in pre-flight. One worktree; each engineer owns disjoint 
 2. Keep three lists in the audit, never merged: Verified by me / Reported only / Not run by anyone.
 3. A red test run that was not pasted is "red step not seen". A failure called "pre-existing" needs one run on the base branch or is "unconfirmed".
 4. Open at least one screenshot per distinct state before saying the visuals are fine.
-5. Append to the audit: Asked / Came back / Verified / Not verified / Flags for the user. Tick plan boxes. Then `T sync --dir <DIR>` (also after any direct audit or plan edit). Log every decision with `T note --dir <DIR> orch "<decision>"`.
+5. Record the round in the audit with `T note --dir <DIR> orch "<text>"`: Asked / Came back / Verified / Not verified / Flags for the user, and every decision. Tick plan boxes with `T tick --dir <DIR> [--report-only] "<step text>"`. Both sync the page; never open the plan or audit to edit them.
 6. If an agent could not do something (login wall, tool no-op), fix the blocker for it or measure with another agent. Never accept an estimate as a measurement.
 7. If the report shows a deviation from the plan or a scope change, see Drift.
 
@@ -43,8 +43,8 @@ A new session starts when the conversation is resumed or cleared. Before any new
 
 `T phase --dir <DIR> wrapup`, then:
 
-1. Sweep every plan checkbox; stale ones are the usual miss.
+1. Sweep every plan checkbox with `T tick`; stale ones are the usual miss.
 2. List leftovers: dev data, untracked files, unverified claims, shared-style side effects on other pages.
 3. Commit only what the user named, push only on request, confirm servers are up if the user asked for them to stay.
-4. Set every teammate to `done` (`T agent --dir <DIR> <id> --status done --mission none`), `T phase --dir <DIR> done`, and tell the user the Team office link and that its files stay in the temp folder.
+4. `T phase --dir <DIR> done` (it sets every teammate `done` with no mission; check with `T show --dir <DIR>`), and tell the user the Team office link and that its files stay in the temp folder.
 5. Final report: what shipped, where it lives, what was checked by you versus reported, what is open, and the exact next command.

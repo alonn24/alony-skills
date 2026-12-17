@@ -47,7 +47,7 @@ The plan lists the chosen roles with a reason for each, and the skipped ones wit
 
 ## Team office
 
-The orchestrator never edits the page's data by hand. It calls [`scripts/team.mjs`](scripts/team.mjs) (Node, no dependencies): `init` copies the page and a fresh `team.js` to a temp folder, `$TMPDIR/team-office/<plan-or-feature-name>/`, so nothing lands in your repo, and prints the link, which the orchestrator offers to open. Then one command per event (`agent`, `mission`, `msg`, `log`, `add-agent`, `remove-agent`, `phase`, `session`, `drift`) updates `team.js`. The script checks every value and writes the file atomically.
+The orchestrator never edits the page's data by hand. It calls [`scripts/team.mjs`](scripts/team.mjs) (Node, no dependencies): `init` copies the page and a fresh `team.js` to a temp folder, `$TMPDIR/team-office/<plan-or-feature-name>/`, so nothing lands in your repo, and prints the link, which the orchestrator offers to open. Then one command per event (`agent`, `mission`, `msg`, `log`, `add-agent`, `remove-agent`, `phase`, `session`, `drift`, `docs`, `note`, `tick`) updates `team.js`, the audit or the plan's boxes; `sync` copies the plan and audit into the page; `show`, `roster` and `next` only read. A mission set `done` frees its owner, and phase `done` ends every teammate. The script checks every value and writes the file atomically.
 
 No server is needed. `team.js` is plain JSON behind one prefix, `window.TEAM = { ... };`. Browsers won't let a page opened from disk read a JSON file, but they do let it load a script, so the page reloads `team.js` as a script every 2 seconds and redraws when it changed.
 
@@ -61,7 +61,7 @@ Each desk also shows the teammate's model, thinking effort and tokens used so fa
 
 **Timeline**: where each teammate's time went (working, waiting, idle, done) and which missions looped back through QA. Below it, the audit log, shown as written.
 
-**Plan**: the plan file, rendered as light markdown with its checkboxes. The page is opened from disk and cannot read a `.md`, so `sync` copies the plan and audit text into `docs.js` next to `team.js` (`window.TEAM_DOCS = { plan, audit }`), and the page reloads it like `team.js`.
+**Plan**: the plan file, rendered as light markdown with its checkboxes. The page is opened from disk and cannot read a `.md`, so `sync` (and `note`, `tick`) copies the plan and audit text into `docs.js` next to `team.js` (`window.TEAM_DOCS = { plan, audit }`), and the page reloads it like `team.js`.
 
 ![Timeline view: per-teammate time bars and rework loops](images/team-timeline.png)
 
@@ -78,9 +78,10 @@ node scripts/team.mjs roster --dir <DIR>                     # id, role, model, 
 node scripts/team.mjs phase --dir <DIR> planning             # preflight planning checkpoint building wrapup done
 node scripts/team.mjs mission --dir <DIR> m1 --title "Export endpoint" --owner eng
 node scripts/team.mjs mission --dir <DIR> m2 --title "Export UI" --owner eng --depends m1
-node scripts/team.mjs docs --dir <DIR> --plan /abs/plan.md --audit /abs/plan.audit.md   # the audit file must exist
+node scripts/team.mjs docs --dir <DIR> --plan /abs/plan.md --audit /abs/plan.audit.md   # creates a missing audit with its sections
 node scripts/team.mjs note --dir <DIR> orch "Chose SQLite"   # append to the audit, then sync
-node scripts/team.mjs sync --dir <DIR>                       # after any direct edit of the plan or audit
+node scripts/team.mjs tick --dir <DIR> "Step 1:"             # tick the one open plan box with that text, then sync
+node scripts/team.mjs sync --dir <DIR>                       # after Product changes the plan; also refreshes the page
 node scripts/team.mjs next --dir <DIR>                       # missions ready to start: "m1 eng"
 node scripts/team.mjs drift --dir <DIR> m1 --verdict updated "Added CSV export"
 node scripts/team.mjs session --dir <DIR>                    # new session: prints COMPACT=<ids>

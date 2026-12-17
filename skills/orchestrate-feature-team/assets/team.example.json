@@ -1,10 +1,11 @@
 {
   "version": 1,
-  "phase": "done",
+  "phase": "building",
   "session": 1,
   "drifts": [],
   "feature": "Parents dashboard: weekly PDF export",
   "plan": "plans/weekly-export.md",
+  "audit": "plans/weekly-export.audit.md",
   "startedAt": "2026-12-16T13:21:53.429Z",
   "updatedAt": "2026-12-16T15:23:53.429Z",
   "agents": [
