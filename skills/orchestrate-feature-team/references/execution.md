@@ -3,7 +3,7 @@
 ## Brief template
 
 - Goal and exact plan tasks; worktree path.
-- "Run plain, separate git commands from the worktree. No `cd && git` compounds." (They get refused in worktree sessions.)
+- "Run each git command as its own call with `git -C <worktree> ...`; no `cd` chains."
 - TDD: paste the failing run in the report, then the passing run.
 - Commit per task, by explicit path. No push. No e2e unless you are QA.
 - What the orchestrator will re-run itself (type check, full unit suite, build, line caps, `git status`).
