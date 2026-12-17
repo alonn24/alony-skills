@@ -1,0 +1,50 @@
+# Execution and wrap-up
+
+## Brief template
+
+- Goal and exact plan tasks; worktree path.
+- "Run plain, separate git commands from the worktree. No `cd && git` compounds." (They get refused in worktree sessions.)
+- TDD: paste the failing run in the report, then the passing run.
+- Commit per task, by explicit path. No push. No e2e unless you are QA.
+- What the orchestrator will re-run itself (type check, full unit suite, build, line caps, `git status`).
+- Report format: commit SHAs; commands run with counts; deviations; what you did NOT verify; changed user-visible strings and selectors; any data you touched.
+
+Resume the builders and QA with SendMessage across rounds; spawn the reviewer, critique agents and first designer pass fresh. Product and Stakeholder stay resumable.
+
+## Order
+
+build -> reviewer (read-only) -> builders fix -> designer pass 1 -> engineer fixes -> polish rounds (for UI work see `impeccable`) -> designer pass 2 -> QA once, last, on frozen selectors -> final verification -> report.
+
+Skip roles not on the team. "Build" is the engineer plus the DBA and DevOps when on the team, each on its own tasks. DBA goes first when the engineer's tasks depend on the schema change; DevOps goes first the same way for infra. The reviewer (style + security, one pass after the build) reviews all of it; each builder fixes its own findings. Do not start QA while UI decisions are open.
+
+## Parallel engineers
+
+Only if the user asked in pre-flight. One worktree; each engineer owns disjoint paths and stages explicit paths only. Ids like `eng-api`, `eng-web`. Dispatch what `T next --dir <DIR>` lists (`<missionId> <owner>` per line, or `none`): it never lists a mission whose dependency is not done or whose owner is already working.
+
+## After every return
+
+1. Re-run the cheap gates yourself and record the counts, not "passes": `git log <base>..HEAD`, `git status`, `git show --stat <sha>`, type check, full unit suite, `wc -l` on capped files.
+2. Keep three lists in the audit, never merged: Verified by me / Reported only / Not run by anyone.
+3. A red test run that was not pasted is "red step not seen". A failure called "pre-existing" needs one run on the base branch or is "unconfirmed".
+4. Open at least one screenshot per distinct state before saying the visuals are fine.
+5. Append to the audit: Asked / Came back / Verified / Not verified / Flags for the user. Tick plan boxes.
+6. If an agent could not do something (login wall, tool no-op), fix the blocker for it or measure with another agent. Never accept an estimate as a measurement.
+7. If the report shows a deviation from the plan or a scope change, see Drift.
+
+## Drift
+
+Send the deviation to Product (SendMessage). Product accepts, rejects or updates the plan, and may consult Stakeholder. Record it: `T drift --dir <DIR> m1 --verdict accepted|rejected|updated|escalated "<text>"`. Small drifts are allowed and need no user question. Only critical ones go to the user (verdict `escalated`). Changes found later go back to Product.
+
+## New session
+
+Before any new instruction: `T session --dir <DIR>`. It prints `COMPACT=<ids>` (or `COMPACT=none`). Tell every listed id: "compact your context, keep the plan task, your last commit and open questions" (SendMessage). After each confirms, `T agent --dir <DIR> <id> --compacted`. Do not send a brief to an id still listed as `compact=` by `T show --dir <DIR>`. If a harness cannot compact, resume the agent fresh with a handoff note.
+
+## Wrap-up
+
+`T phase --dir <DIR> wrapup`, then:
+
+1. Sweep every plan checkbox; stale ones are the usual miss.
+2. List leftovers: dev data, untracked files, unverified claims, shared-style side effects on other pages.
+3. Commit only what the user named, push only on request, confirm servers are up if the user asked for them to stay.
+4. Set every teammate to `done` (`T agent --dir <DIR> <id> --status done --mission none`), `T phase --dir <DIR> done`, and tell the user the Team office link and that its files stay in the temp folder.
+5. Final report: what shipped, where it lives, what was checked by you versus reported, what is open, and the exact next command.
