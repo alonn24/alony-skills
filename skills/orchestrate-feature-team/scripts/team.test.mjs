@@ -360,18 +360,15 @@ test("docs --audit creates the audit skeleton; tick ticks one plan box and syncs
   fs.rmSync(dir, { recursive: true });
 });
 
-test("orch is working while any teammate is active, idle after unless on its own mission", () => {
+test("orch stays idle while teammates work; only set explicitly", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "team-test-"));
   team("init", "--feature", "F", "--roles", "eng,qa", "--dir", dir);
   const orch = () => state(dir).agents.find(a => a.id === "orch");
   team("agent", "--dir", dir, "eng", "--status", "working");
+  assert.equal(orch().status, "idle");
+  team("agent", "--dir", dir, "orch", "--status", "working");
   assert.equal(orch().status, "working");
-  team("agent", "--dir", dir, "orch", "--status", "idle"); // can't go idle while eng works
-  assert.equal(orch().status, "working");
-  team("agent", "--dir", dir, "qa", "--status", "waiting", "--waiting-on", "eng");
-  team("agent", "--dir", dir, "eng", "--status", "idle");
-  assert.equal(orch().status, "working"); // qa still waiting
-  team("agent", "--dir", dir, "qa", "--status", "idle");
+  team("agent", "--dir", dir, "orch", "--status", "idle");
   assert.equal(orch().status, "idle");
   team("mission", "--dir", dir, "m1", "--title", "Final gates", "--owner", "orch");
   team("agent", "--dir", dir, "orch", "--status", "working", "--mission", "m1");
