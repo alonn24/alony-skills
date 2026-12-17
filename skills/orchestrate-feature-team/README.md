@@ -6,6 +6,8 @@ Builds a feature with a team of background subagents, from an idea, an issue or 
 
 **Requires** [superpowers](https://github.com/obra/superpowers) (a required, known dependency: install it with `claude plugin install superpowers@claude-plugins-official`; the skill stops if it is missing); [impeccable](https://github.com/pbakaus/impeccable) is optional, for UI polish. See the [install guide](../../README.md#install).
 
+**No server, no background process:** the Team office page is a static file in a temp folder that reads a local file; the browser opens only after you say yes.
+
 **Triggers:** "create teammates", "you are the orchestrator", "execution audit", or asking for a feature to be built by a team of subagents from an idea, an issue or a plan.
 
 **Builds on** `superpowers:subagent-driven-development`, with these differences:
