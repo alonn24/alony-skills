@@ -269,16 +269,16 @@ function sampleTeam(now) {
     startedAt: M(0),
     updatedAt: M(122),
     agents: [
+      { id:"orch", role:"Orchestrator", model:"Opus 5.5", effort:"high", tokens:412000, status:"working", since:M(118), waitingOn:null, mission:"m11", queue:["m10","m12"],
+        history:[["working",M(0),M(30)],["idle",M(30),M(58)],["working",M(58),M(64)],["idle",M(64),M(118)],["working",M(118),null]],
+        log:[[M(0),"Read the plan, created the audit file"],[M(5),"Dispatched engineer: export endpoint"],[M(6),"Dispatched designer: PDF layout"],
+             [M(58),"Sent commit a1f3c to QA"],[M(118),"Received QA report #2"],[M(122),"Sent engineer a bidi font hint"]] },
       { id:"prod", role:"Product", model:"Opus 5.5", effort:"high", tokens:74000, status:"done", since:M(4), waitingOn:null, mission:null, queue:[],
         history:[["working",M(0),M(4)],["done",M(4),null]],
         log:[[M(0),"Wrote the plan: scope and no-scope, team proposal"]] },
       { id:"stk", role:"Stakeholder", model:"Opus 5.5", effort:"medium", tokens:31000, status:"done", since:M(3), waitingOn:null, mission:null, queue:[],
         history:[["working",M(0),M(3)],["done",M(3),null]],
         log:[[M(0),"Confirmed the value: parents get a weekly report without logging in"]] },
-      { id:"orch", role:"Orchestrator", model:"Opus 5.5", effort:"high", tokens:412000, status:"working", since:M(118), waitingOn:null, mission:"m11", queue:["m10","m12"],
-        history:[["working",M(0),M(30)],["idle",M(30),M(58)],["working",M(58),M(64)],["idle",M(64),M(118)],["working",M(118),null]],
-        log:[[M(0),"Read the plan, created the audit file"],[M(5),"Dispatched engineer: export endpoint"],[M(6),"Dispatched designer: PDF layout"],
-             [M(58),"Sent commit a1f3c to QA"],[M(118),"Received QA report #2"],[M(122),"Sent engineer a bidi font hint"]] },
       { id:"des", role:"Designer", model:"Sonnet 5.5", effort:"medium", tokens:96000, status:"done", since:M(44), waitingOn:null, mission:null, queue:[],
         history:[["working",M(6),M(26)],["idle",M(26),M(34)],["working",M(34),M(44)],["done",M(44),null]],
         log:[[M(6),"Started the PDF layout"],[M(34),"Answered engineer: A4, 16mm margins"],[M(44),"Delivered layout and screenshots"]] },
@@ -350,7 +350,7 @@ function figure(look, status, px = 3, headOnly = false) {
   // hair + face
   s += R(6,1,8,2,hair) + R(5,2,1,3,hair) + R(14,2,1,3,hair) + R(6,3,8,5,skin);
   if (acc === "long") s += R(5,3,1,6,hair) + R(14,3,1,6,hair) + R(6,3,3,1,hair);
-  if (acc === "bun") s += R(8,0,4,1,hair) + R(9,-1,2,1,hair);
+  if (acc === "bun") s += R(8,0,4,1,hair);
   if (acc === "beanie") s += R(5,0,10,3,"#33475b") + R(5,3,10,1,"#26384a");
   if (acc === "cap") s += R(5,0,10,3,"#0d5f5c") + R(5,3,10,1,"#0a4a48");
   if (acc === "headset") s += R(6,0,8,1,"#2a2a35") + R(5,1,1,2,"#2a2a35") + R(14,1,1,2,"#2a2a35") + R(4,4,2,2,"#2a2a35") + R(14,4,2,2,"#2a2a35") + R(5,6,1,1,"#2a2a35") + R(6,7,2,1,"#2a2a35");

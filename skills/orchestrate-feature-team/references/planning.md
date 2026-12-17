@@ -4,7 +4,7 @@ Only Product (`prod`) and Stakeholder (`stk`) are active. Every other teammate s
 
 ## Brief Product
 
-Send: the user's input, issue/task links, and these instructions: use `superpowers:brainstorming`, then `superpowers:writing-plans`; put **Scope** and **No-scope** sections in the plan; propose the build team (designer, DBA, DevOps, QA, engineers) with a reason per role and per skipped role; if parallel engineers were requested, split the plan into isolated sections with dependencies. Mark them `working` with `T agent --dir <DIR> prod --status working` and log the brief with `T msg --dir <DIR> orch prod "<brief>"`.
+Send: the user's input, issue/task links, and these instructions: use `superpowers:brainstorming`, then `superpowers:writing-plans`; commit the plan by explicit path (no push); put **Scope** and **No-scope** sections in the plan; propose the build team (designer, DBA, DevOps, QA, engineers) with a reason per role and per skipped role; if parallel engineers were requested, split the plan into isolated sections with dependencies. Mark them `working` with `T agent --dir <DIR> prod --status working` and log the brief with `T msg --dir <DIR> orch prod "<brief>"`.
 
 If the user supplied a plan, give it to Product as-is. Product challenges it only if something really stands out.
 
@@ -14,7 +14,7 @@ Product and Stakeholder return their questions to you as text. Ask the user (2-4
 
 ## Checkpoint
 
-When the plan is written and committed: `T phase --dir <DIR> checkpoint --plan <plan file>`. Give the user the plan path, the proposed team and a summary of scope and no-scope. Wait for approval unless they already said to go ahead. Role changes are the user's call at any time ("add a security reviewer", "two engineers").
+When the plan is written and committed by Product (explicit path, no push): set `prod` and `stk` idle with `T agent --dir <DIR> prod --status idle` (and `stk`), then `T phase --dir <DIR> checkpoint --plan <plan file>`. Give the user the plan path, the proposed team and a summary of scope and no-scope. Wait for approval unless they already said to go ahead. Role changes are the user's call at any time ("add a security reviewer", "two engineers").
 
 ## On approval
 

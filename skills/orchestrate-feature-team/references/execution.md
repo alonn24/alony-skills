@@ -33,11 +33,11 @@ Only if the user asked in pre-flight. One worktree; each engineer owns disjoint 
 
 ## Drift
 
-Send the deviation to Product (SendMessage). Product accepts, rejects or updates the plan, and may consult Stakeholder. Record it: `T drift --dir <DIR> m1 --verdict accepted|rejected|updated|escalated "<text>"`. Small drifts are allowed and need no user question. Only critical ones go to the user (verdict `escalated`). Changes found later go back to Product.
+Send the deviation to Product (SendMessage). Product accepts, rejects or updates the plan, and may consult Stakeholder. If no mission matches, log it against the nearest one. Record it: `T drift --dir <DIR> m1 --verdict accepted|rejected|updated|escalated "<text>"`. On `rejected` the owner reworks: `T mission --dir <DIR> <id> --state working --bounce`. Small drifts are allowed and need no user question. Only critical ones go to the user (verdict `escalated`). Changes found later go back to Product.
 
 ## New session
 
-Before any new instruction: `T session --dir <DIR>`. It prints `COMPACT=<ids>` (or `COMPACT=none`). Tell every listed id: "compact your context, keep the plan task, your last commit and open questions" (SendMessage). After each confirms, `T agent --dir <DIR> <id> --compacted`. Do not send a brief to an id still listed as `compact=` by `T show --dir <DIR>`. If a harness cannot compact, resume the agent fresh with a handoff note.
+A new session starts when the conversation is resumed or cleared. Before any new instruction: `T session --dir <DIR>`. It flags only agents that ever ran (never-spawned ones are skipped) and prints `COMPACT=<ids>` (or `COMPACT=none`). Tell every listed id: "compact your context, keep the plan task, your last commit and open questions" (SendMessage). After each confirms, `T agent --dir <DIR> <id> --compacted`. Do not send a brief to an id still listed as `compact=` by `T show --dir <DIR>`. If a harness cannot compact, resume the agent fresh with a handoff note.
 
 ## Wrap-up
 
