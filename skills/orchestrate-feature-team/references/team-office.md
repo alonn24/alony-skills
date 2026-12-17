@@ -14,6 +14,7 @@ A live page of the run (no server; it reloads `team.js` every 2 seconds). `T <co
 | Reviewer | `rev` | Always | Read-only style and security review of everything built |
 | Designer | `des` | The plan changes UI | Design passes |
 | QA | `qa` | There is behavior to test end to end | Tests once, last |
+| Monkey tester | `monk` | The user asks for a monkey test | Mashes buttons and inputs at random to find crashes; reports repro steps, fixes nothing |
 | DBA | `dba` | Schema, migrations, queries or data change | Builds the DB changes |
 | DevOps | `ops` | Infra, CI, deploy or environment config change | Builds the infra changes |
 

@@ -359,6 +359,7 @@ const LOOK = {
   ops:  { shirt:"#d0702a", hair:"#222222", skin:"#b57a55", acc:"headset" },
   prod: { shirt:"#7fa832", hair:"#2a1a12", skin:"#e8b896", acc:"bun" },
   stk:  { shirt:"#3a3f55", hair:"#c9ccd6", skin:"#d9a27c", acc:"tie" },
+  monk: { shirt:"#e0b43a", hair:"#6b4423", skin:"#8b5a2b", acc:"monkey" }, // monkey test: QA that mashes every button
 };
 const FALLBACK_LOOKS = ["#6a7a8c", "#9a5bd6", "#c26a2f"];
 function lookFor(id, i) { return LOOK[id] || { shirt: FALLBACK_LOOKS[i % 3], hair:"#3a3030", skin:"#e2b08c", acc:"" }; }
@@ -371,6 +372,7 @@ function figure(look, status, px = 3, headOnly = false) {
   // hair + face
   s += R(6,1,8,2,hair) + R(5,2,1,3,hair) + R(14,2,1,3,hair) + R(6,3,8,5,skin);
   if (acc === "long") s += R(5,3,1,6,hair) + R(14,3,1,6,hair) + R(6,3,3,1,hair);
+  if (acc === "monkey") s += R(3,4,2,3,hair) + R(15,4,2,3,hair) + R(4,5,1,1,"#e0b48a") + R(15,5,1,1,"#e0b48a") + R(7,6,6,2,"#e0b48a") + R(8,3,4,1,hair); // ears, pale muzzle, brow
   if (acc === "bun") s += R(8,0,4,1,hair);
   if (acc === "beanie") s += R(5,0,10,3,"#33475b") + R(5,3,10,1,"#26384a");
   if (acc === "cap") s += R(5,0,10,3,"#0d5f5c") + R(5,3,10,1,"#0a4a48");
