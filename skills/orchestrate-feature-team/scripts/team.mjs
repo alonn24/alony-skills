@@ -10,18 +10,23 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const ASSETS = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "assets");
 const PREFIX = "window.TEAM = ";
 const AGENT_STATES = ["working", "waiting", "blocked", "idle", "done"];
+const PHASES = ["preflight", "planning", "checkpoint", "building", "wrapup", "done"];
 const MISSION_STATES = ["queued", "working", "waiting", "blocked", "done"];
 
 const HELP = `Team office: node team.mjs <command> [args]
 
-  init --plan <file> [--feature <name>] [--roles eng,rev,qa,sec:Security reviewer] [--dir <dir>]
-      Copy the page and a fresh team.js into a temp folder (kept if it exists). Prints DIR and LINK.
-      Roles: ids from the template (eng rev des qa dba ops); id:Name adds a custom one. orch is always in.
+  init [--plan <file>] [--feature <name>] [--roles prod,stk,eng,rev,qa,sec:Security reviewer] [--dir <dir>]
+      Needs --plan or --feature; the folder is named after the plan file, else a slug of the feature. Copy the page and a fresh team.js into a temp folder (kept if it exists). Prints DIR and LINK.
+      Roles: ids from the template (prod stk eng rev des qa dba ops); id:Name adds a custom one. orch is always in.
+  phase --dir <dir> <phase> [--plan <file>]
+      phase: ${PHASES.join(" ")}. Logs "phase: <phase>" on orch.
+  session --dir <dir>                    New session: every agent but orch must compact. Prints COMPACT=<ids|none>.
+  roster --dir <dir>                     Markdown table of id, role, model, effort.
   open --dir <dir>                       Open the page in the default browser.
   add-agent --dir <dir> <id> --role <name> [--model <m>] [--effort <e>]
   remove-agent --dir <dir> <id>
   agent --dir <dir> <id> [--status <s>] [--mission <id|none>] [--waiting-on <id|none>]
-        [--queue <id,id|none>] [--model <m>] [--effort <e>] [--add-tokens <n>]
+        [--queue <id,id|none>] [--model <m>] [--effort <e>] [--add-tokens <n>] [--compacted]
       status: ${AGENT_STATES.join(" ")}
   mission --dir <dir> <id> [--title <t>] [--owner <agent>] [--state <s>] [--waiting-on <id|none>] [--note <t>] [--bounce]
       Creates the mission when new (needs --title and --owner). state: ${MISSION_STATES.join(" ")}
@@ -33,7 +38,7 @@ function fail(msg) { console.error(`team: ${msg}`); process.exit(1); }
 
 function parse(argv) {
   const flags = {}, pos = [];
-  const bools = new Set(["bounce"]);
+  const bools = new Set(["bounce", "compacted"]);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (!a.startsWith("--")) { pos.push(a); continue; }
@@ -85,8 +90,9 @@ function newAgent(id, role) {
 
 function init(flags) {
   allow(flags, ["plan", "feature", "roles", "dir"]);
-  if (!flags.plan) fail("init needs --plan <file>");
-  const name = path.basename(flags.plan).replace(/\.[^.]+$/, "");
+  if (!flags.plan && !flags.feature) fail("init needs --plan or --feature");
+  const name = flags.plan ? path.basename(flags.plan).replace(/\.[^.]+$/, "")
+    : flags.feature.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "feature";
   const dir = path.resolve(flags.dir || path.join(os.tmpdir(), "team-office", name));
   fs.mkdirSync(dir, { recursive: true });
   fs.copyFileSync(path.join(ASSETS, "team-view.html"), path.join(dir, "team-view.html")); // always the current page
@@ -94,7 +100,7 @@ function init(flags) {
     const tpl = fs.readFileSync(path.join(ASSETS, "team.template.js"), "utf8").trim();
     const d = JSON.parse(tpl.slice(PREFIX.length).replace(/;\s*$/, ""));
     const now = new Date().toISOString();
-    Object.assign(d, { feature: flags.feature || name, plan: flags.plan, startedAt: now });
+    Object.assign(d, { feature: flags.feature || name, plan: flags.plan || "", startedAt: now });
     if (flags.roles) {
       const want = flags.roles.split(",").map(s => s.trim()).filter(Boolean);
       const keep = new Set(["orch", ...want.map(r => r.split(":")[0])]);
@@ -130,6 +136,7 @@ export function run(argv, now = new Date().toISOString()) {
   if (cmd === "open") return open(flags);
   if (!flags.dir) fail(`${cmd} needs --dir <dir> (printed by init)`);
   const dir = path.resolve(flags.dir), d = readState(dir);
+  d.phase ??= "preflight"; d.session ??= 1; d.drifts ??= []; // old team.js files lack these
   const text = () => pos.slice(cmd === "msg" ? 2 : 1).join(" ") || fail(`${cmd} needs text`);
 
   switch (cmd) {
@@ -152,7 +159,7 @@ export function run(argv, now = new Date().toISOString()) {
       break;
     }
     case "agent": {
-      allow(flags, ["dir", "status", "mission", "waiting-on", "queue", "model", "effort", "add-tokens"]);
+      allow(flags, ["dir", "status", "mission", "waiting-on", "queue", "model", "effort", "add-tokens", "compacted"]);
       const a = agentOf(d, pos[0]);
       if (flags.status) setStatus(a, flags.status, now);
       if ("mission" in flags) {
@@ -169,6 +176,7 @@ export function run(argv, now = new Date().toISOString()) {
         a.queue = flags.queue === "none" ? [] : flags.queue.split(",").map(s => s.trim()).filter(Boolean);
         for (const m of a.queue) if (!missionOf(d, m)) fail(`no mission "${m}" for the queue`);
       }
+      if (flags.compacted) a.compact = false;
       if ("model" in flags) a.model = none(flags.model);
       if ("effort" in flags) a.effort = none(flags.effort);
       if ("add-tokens" in flags) {
@@ -212,10 +220,34 @@ export function run(argv, now = new Date().toISOString()) {
       agentOf(d, pos[0]).log.push([now, text()]);
       break;
     }
+    case "phase": {
+      allow(flags, ["dir", "plan"]);
+      const [p] = pos;
+      if (!PHASES.includes(p)) fail(`phase must be one of: ${PHASES.join(", ")}`);
+      d.phase = p;
+      if (flags.plan) d.plan = flags.plan;
+      agentOf(d, "orch").log.push([now, `phase: ${p}`]);
+      break;
+    }
+    case "session": {
+      allow(flags, ["dir"]);
+      d.session += 1;
+      for (const a of d.agents) if (a.id !== "orch") a.compact = true;
+      writeState(dir, d, now);
+      console.log(`COMPACT=${d.agents.filter(a => a.compact).map(a => a.id).join(",") || "none"}`);
+      return;
+    }
+    case "roster": {
+      allow(flags, ["dir"]);
+      console.log("| id | role | model | effort |\n|---|---|---|---|");
+      for (const a of d.agents) console.log(`| ${a.id} | ${a.role} | ${a.model ?? "session model"} | ${a.effort ?? "default"} |`);
+      return;
+    }
     case "show": {
       allow(flags, ["dir"]);
       for (const a of d.agents)
         console.log(`${a.id.padEnd(8)} ${a.status.padEnd(8)} mission=${a.mission ?? "-"} waitingOn=${a.waitingOn ?? "-"} queue=${a.queue.join(",") || "-"} tokens=${a.tokens || 0}`);
+      console.log(`phase=${d.phase} session=${d.session} compact=${d.agents.filter(a => a.compact).map(a => a.id).join(",") || "-"}`);
       console.log(`missions: ${d.missions.map(m => `${m.id}:${m.state}`).join(" ") || "-"}; messages: ${d.messages.length}`);
       return;
     }

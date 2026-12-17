@@ -71,3 +71,62 @@ test("bad input is refused and the file is untouched", () => {
   assert.equal(fs.readFileSync(path.join(dir, "team.js"), "utf8"), before);
   fs.rmSync(dir, { recursive: true });
 });
+
+const fresh = (...extra) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "team-test-"));
+  team("init", "--feature", "Export", "--dir", dir, ...extra);
+  return dir;
+};
+const fails = (re, ...args) => {
+  const r = spawnSync("node", [CLI, ...args], { encoding: "utf8" });
+  assert.notEqual(r.status, 0, args.join(" "));
+  assert.match(r.stderr, /^team: /);
+  assert.match(r.stderr, re);
+};
+
+test("init from a feature, phase, session/compact, roster", () => {
+  const dir = fresh();
+  let d = state(dir);
+  assert.equal(d.feature, "Export");
+  assert.equal(d.phase, "preflight");
+  assert.equal(d.session, 1);
+  assert.equal(d.agents.find(a => a.id === "prod").model, "Opus 5.5");
+  assert.ok(d.agents.some(a => a.id === "stk"));
+  fails(/--plan or --feature/, "init", "--dir", dir + "-x");
+
+  team("phase", "--dir", dir, "planning");
+  assert.equal(state(dir).phase, "planning");
+  team("phase", "--dir", dir, "building", "--plan", "p.md");
+  d = state(dir);
+  assert.equal(d.phase, "building");
+  assert.equal(d.plan, "p.md");
+  assert.equal(d.agents[0].log.at(-1)[1], "phase: building");
+  fails(/phase/, "phase", "--dir", dir, "lunch");
+
+  const ids = d.agents.filter(a => a.id !== "orch").map(a => a.id).join(",");
+  assert.match(team("session", "--dir", dir), new RegExp(`COMPACT=${ids}\\n`));
+  assert.match(team("session", "--dir", dir), new RegExp(`COMPACT=${ids}\\n`));
+  assert.equal(state(dir).session, 3);
+  team("agent", "--dir", dir, "eng", "--compacted");
+  d = state(dir);
+  assert.equal(d.agents.find(a => a.id === "eng").compact, false);
+  assert.equal(d.agents.find(a => a.id === "rev").compact, true);
+  assert.equal(d.agents.find(a => a.id === "orch").compact, undefined);
+  assert.match(team("show", "--dir", dir), /phase=building session=3 compact=.*rev/);
+
+  const r = team("roster", "--dir", dir);
+  assert.match(r, /\| prod \| Product \| Opus 5\.5 \| high \|/);
+  assert.match(r, /\| stk \| Stakeholder \| session model \| default \|/);
+  fs.rmSync(dir, { recursive: true });
+});
+
+test("an old team.js without the new keys still works", () => {
+  const dir = fresh();
+  const d = state(dir);
+  for (const k of ["phase", "session", "drifts"]) delete d[k];
+  fs.writeFileSync(path.join(dir, "team.js"), "window.TEAM = " + JSON.stringify(d) + ";\n");
+  assert.match(team("show", "--dir", dir), /phase=preflight session=1/);
+  assert.match(team("session", "--dir", dir), /COMPACT=/);
+  assert.equal(state(dir).session, 2);
+  fs.rmSync(dir, { recursive: true });
+});
