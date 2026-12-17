@@ -36,6 +36,11 @@ The team is Product's proposal in the plan, approved at the checkpoint. The user
 | Teammate finished for the run | `T agent --dir <DIR> des --status done --mission none` |
 | Team changes | `T add-agent --dir <DIR> sec --role "Security reviewer"` or `T remove-agent --dir <DIR> des` |
 | Your own work | `T agent --dir <DIR> orch --status working` and `T log --dir <DIR> orch "<line>"` |
+| Register the plan and audit files | `T docs --dir <DIR> --plan <file> --audit <file>` (absolute paths; the audit file must exist) |
+| Copy plan and audit into the page | `T sync --dir <DIR>` (prints `SYNCED plan=<n\|-> audit=<n\|->`) |
+| Record a decision in the audit | `T note --dir <DIR> orch "<decision>"` (appends a timestamped line, then syncs) |
 | Show state | `T show --dir <DIR>` (phase, session, who must compact) and `T roster --dir <DIR>` |
+
+The page's Plan tab and the audit log under Timeline show the files' text as written, copied into `docs.js` by `T sync`. Run `T sync` after every audit or plan edit. Never read the md or `docs.js` for the page's sake.
 
 `--add-tokens` takes the total tokens the subagent's result or completion notice reports, per round; they add up. When nothing is reported, leave it out; never estimate.

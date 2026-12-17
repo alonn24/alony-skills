@@ -14,12 +14,12 @@ Product and Stakeholder return their questions to you as text. Ask the user (2-4
 
 ## Checkpoint
 
-When the plan is written and committed by Product (explicit path, no push): set `prod` and `stk` idle with `T agent --dir <DIR> prod --status idle` (and `stk`), then `T phase --dir <DIR> checkpoint --plan <plan file>`. Give the user the plan path, the proposed team and a summary of scope and no-scope. Wait for approval unless they already said to go ahead. Role changes are the user's call at any time ("add a security reviewer", "two engineers").
+When the plan is written and committed by Product (explicit path, no push): set `prod` and `stk` idle with `T agent --dir <DIR> prod --status idle` (and `stk`), then `T phase --dir <DIR> checkpoint --plan <plan file>` and `T sync --dir <DIR>`. Give the user the plan path, the proposed team and a summary of scope and no-scope. Wait for approval unless they already said to go ahead. Role changes are the user's call at any time ("add a security reviewer", "two engineers").
 
 ## On approval
 
 1. `T phase --dir <DIR> building`.
-2. Create `<plan>.audit.md` next to the plan: rules in force, timeline, pending list, handoff log. Tell the user where it is.
+2. Create `<plan>.audit.md` next to the plan: rules in force, timeline, pending list, handoff log. Tell the user where it is. Register both files: `T docs --dir <DIR> --plan <plan file> --audit <audit file>`, then `T sync --dir <DIR>`.
 3. Add an "Execution progress" checklist to the plan. Tick a box only for work you saw evidence for; write "report only" when you could not check.
 4. Add the plan's team: `T add-agent --dir <DIR> eng --role Engineer`, and so on, with `--model` and `--effort` as agreed.
 5. One mission per plan task, with dependencies: `T mission --dir <DIR> m2 --title "..." --owner eng --depends m1`. Queue them: `T agent --dir <DIR> eng --queue m1`.

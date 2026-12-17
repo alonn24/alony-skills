@@ -17,7 +17,7 @@ const MISSION_STATES = ["queued", "working", "waiting", "blocked", "done"];
 
 const HELP = `Team office: node team.mjs <command> [args]
 
-  init [--plan <file>] [--feature <name>] [--roles prod,stk,eng,rev,qa,sec:Security reviewer] [--dir <dir>]
+  init [--plan <file>] [--feature <name>] [--audit <file>] [--roles prod,stk,eng,rev,qa,sec:Security reviewer] [--dir <dir>]
       Needs --plan or --feature; the folder is named after the plan file, else a slug of the feature. Copy the page and a fresh team.js into a temp folder (kept if it exists). Prints DIR and LINK.
       Roles: ids from the template (prod stk eng rev des qa dba ops); id:Name adds a custom one. orch is always in.
   phase --dir <dir> <phase> [--plan <file>]
@@ -27,6 +27,10 @@ const HELP = `Team office: node team.mjs <command> [args]
   next --dir <dir>                       Missions ready to start, the first per owner: "<missionId> <owner>" per line, or none.
   drift --dir <dir> <missionId> --verdict ${VERDICTS.join("|")} <text...>
       Log a deviation from the plan and what Product decided.
+  docs --dir <dir> [--plan <file>] [--audit <file>]
+      Set the plan and audit file paths (use absolute paths; sync reads them as given).
+  sync --dir <dir>                       Copy the plan and audit text into docs.js for the page. Prints SYNCED plan=<lines|-> audit=<lines|->.
+  note --dir <dir> <who> <text...>       Append "- [YYYY-MM-DD HH:MM] <who>: <text>" to the audit file, then sync.
   open --dir <dir>                       Open the page in the default browser.
   add-agent --dir <dir> <id> --role <name> [--model <m>] [--effort <e>]
   remove-agent --dir <dir> <id>
@@ -93,8 +97,34 @@ function newAgent(id, role) {
   return { id, role, model: null, effort: null, tokens: 0, status: "idle", waitingOn: null, mission: null, queue: [], history: [], log: [] };
 }
 
+// docs.js carries the plan and audit text for the page, which cannot read .md from disk.
+// JSON-escape plus < and U+2028/9 so no text can end the script or the string early.
+function writeDocs(dir, docs) {
+  const json = JSON.stringify(docs, null, 2).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+  const file = path.join(dir, "docs.js"), tmp = file + ".tmp";
+  fs.writeFileSync(tmp, `window.TEAM_DOCS = ${json};\n`);
+  fs.renameSync(tmp, file);
+}
+
+const lineCount = t => t ? t.replace(/\n$/, "").split("\n").length : 0;
+
+// Reads every set file first, so one unreadable file leaves docs.js untouched.
+function sync(dir, d, now) {
+  const docs = {}, counts = [];
+  for (const k of ["plan", "audit"]) {
+    const file = d[k];
+    if (!file) { docs[k] = null; counts.push("-"); continue; }
+    let text;
+    try { text = fs.readFileSync(file, "utf8"); } catch { fail(`cannot read ${file}`); }
+    docs[k] = { file, text, syncedAt: now };
+    counts.push(lineCount(text));
+  }
+  writeDocs(dir, docs);
+  return `SYNCED plan=${counts[0]} audit=${counts[1]}`;
+}
+
 function init(flags) {
-  allow(flags, ["plan", "feature", "roles", "dir"]);
+  allow(flags, ["plan", "feature", "roles", "dir", "audit"]);
   if (!flags.plan && !flags.feature) fail("init needs --plan or --feature");
   let name = flags.plan ? path.basename(flags.plan).replace(/\.[^.]+$/, "")
     : flags.feature.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
@@ -108,7 +138,7 @@ function init(flags) {
     const tpl = fs.readFileSync(path.join(ASSETS, "team.template.js"), "utf8").trim();
     const d = JSON.parse(tpl.slice(PREFIX.length).replace(/;\s*$/, ""));
     const now = new Date().toISOString();
-    Object.assign(d, { feature: flags.feature || name, plan: flags.plan || "", startedAt: now });
+    Object.assign(d, { feature: flags.feature || name, plan: flags.plan || "", audit: flags.audit || "", startedAt: now });
     if (flags.roles) {
       const want = flags.roles.split(",").map(s => s.trim()).filter(Boolean);
       const keep = new Set(["orch", ...want.map(r => r.split(":")[0])]);
@@ -124,6 +154,7 @@ function init(flags) {
     for (const a of d.agents) { a.since = now; a.history = [["idle", now, null]]; }
     writeState(dir, d, now);
   }
+  if (!fs.existsSync(path.join(dir, "docs.js"))) writeDocs(dir, { plan: null, audit: null }); // so the page never 404s
   console.log(`DIR=${dir}\nLINK=${pathToFileURL(path.join(dir, "team-view.html")).href}?src=team.js`);
 }
 
@@ -144,7 +175,7 @@ export function run(argv, now = new Date().toISOString()) {
   if (cmd === "open") return open(flags);
   if (!flags.dir) fail(`${cmd} needs --dir <dir> (printed by init)`);
   const dir = path.resolve(flags.dir), d = readState(dir);
-  d.phase ??= "preflight"; d.session ??= 1; d.drifts ??= []; // old team.js files lack these
+  d.phase ??= "preflight"; d.session ??= 1; d.drifts ??= []; d.audit ??= ""; // old team.js files lack these
   const text = () => pos.slice(cmd === "msg" ? 2 : 1).join(" ") || fail(`${cmd} needs text`);
 
   switch (cmd) {
@@ -242,6 +273,31 @@ export function run(argv, now = new Date().toISOString()) {
       allow(flags, ["dir"]);
       agentOf(d, pos[0]).log.push([now, text()]);
       break;
+    }
+    case "docs": {
+      allow(flags, ["dir", "plan", "audit"]);
+      if (!flags.plan && !flags.audit) fail("docs needs --plan <file> or --audit <file>");
+      if (flags.plan) d.plan = flags.plan;
+      if (flags.audit) d.audit = flags.audit;
+      break;
+    }
+    case "sync": {
+      allow(flags, ["dir"]);
+      console.log(sync(dir, d, now));
+      return;
+    }
+    case "note": {
+      allow(flags, ["dir"]);
+      const [who] = pos;
+      agentOf(d, who);
+      if (!d.audit) fail("note needs an audit file: run docs --audit <file> first");
+      const t = new Date(now), p = n => String(n).padStart(2, "0");
+      const stamp = `${t.getFullYear()}-${p(t.getMonth() + 1)}-${p(t.getDate())} ${p(t.getHours())}:${p(t.getMinutes())}`;
+      const line = `- [${stamp}] ${who}: ${text()}\n`;
+      if (!fs.existsSync(d.audit)) fs.writeFileSync(d.audit, "# Audit log\n\n");
+      fs.appendFileSync(d.audit, line);
+      sync(dir, d, now);
+      return;
     }
     case "phase": {
       allow(flags, ["dir", "plan"]);

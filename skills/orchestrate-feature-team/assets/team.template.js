@@ -2,6 +2,7 @@ window.TEAM = {
   "version": 1,
   "feature": "",
   "plan": "",
+  "audit": "",
   "phase": "preflight",
   "session": 1,
   "drifts": [],

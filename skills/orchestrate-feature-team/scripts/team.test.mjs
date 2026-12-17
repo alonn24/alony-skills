@@ -6,6 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { run } from "./team.mjs";
 
 const CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "team.mjs");
 const team = (...args) => execFileSync("node", [CLI, ...args], { encoding: "utf8" });
@@ -223,4 +224,89 @@ test("init folder names: refuse empty or .., hash non-ASCII-only", () => {
   const dir2 = team("init", "--feature", "Weekly Export!").match(/DIR=(.*)/)[1];
   assert.equal(path.basename(dir2), "weekly-export");
   fs.rmSync(dir2, { recursive: true });
+});
+
+const docs = dir => JSON.parse(fs.readFileSync(path.join(dir, "docs.js"), "utf8").replace(/^window\.TEAM_DOCS = /, "").replace(/;\s*$/, ""));
+const tricky = 'Plan <script>alert("x")</script> `code` back\\slash "quote" \u2028 \u2029 end\n- [ ] box\n';
+
+test("sync copies plan and audit byte for byte into docs.js", () => {
+  const dir = fresh();
+  assert.deepEqual(docs(dir), { plan: null, audit: null }); // init writes an empty docs.js
+  const plan = path.join(dir, "p.md"), audit = path.join(dir, "a.md");
+  fs.writeFileSync(plan, tricky);
+  fs.writeFileSync(audit, "# Audit\n\nline 2\n");
+  team("docs", "--dir", dir, "--plan", plan, "--audit", audit);
+  assert.equal(state(dir).audit, audit);
+  assert.equal(team("sync", "--dir", dir).trim(), "SYNCED plan=2 audit=3");
+  const raw = fs.readFileSync(path.join(dir, "docs.js"), "utf8");
+  assert.ok(!raw.includes("</script") && !raw.includes("\u2028") && !raw.includes("\u2029"), "escaped in the file");
+  const x = docs(dir);
+  assert.equal(x.plan.text, tricky);
+  assert.equal(x.plan.file, plan);
+  assert.equal(x.audit.text, "# Audit\n\nline 2\n");
+  assert.ok(x.plan.syncedAt);
+  fs.rmSync(dir, { recursive: true });
+});
+
+test("sync with nothing set writes nulls; with only a plan skips the audit", () => {
+  const dir = fresh();
+  assert.equal(team("sync", "--dir", dir).trim(), "SYNCED plan=- audit=-");
+  assert.deepEqual(docs(dir), { plan: null, audit: null });
+  const plan = path.join(dir, "p.md");
+  fs.writeFileSync(plan, "a\nb\n");
+  team("docs", "--dir", dir, "--plan", plan);
+  assert.equal(team("sync", "--dir", dir).trim(), "SYNCED plan=2 audit=-");
+  fs.rmSync(dir, { recursive: true });
+});
+
+test("sync with an unreadable file fails and leaves docs.js alone", () => {
+  const dir = fresh();
+  const plan = path.join(dir, "p.md");
+  fs.writeFileSync(plan, "hello\n");
+  team("docs", "--dir", dir, "--plan", plan);
+  team("sync", "--dir", dir);
+  const before = fs.readFileSync(path.join(dir, "docs.js"), "utf8");
+  fs.rmSync(plan);
+  fails(/cannot read .*p\.md/, "sync", "--dir", dir);
+  assert.equal(fs.readFileSync(path.join(dir, "docs.js"), "utf8"), before);
+  fs.rmSync(dir, { recursive: true });
+});
+
+test("note appends the audit line and syncs", () => {
+  const dir = fresh();
+  fails(/audit/, "note", "--dir", dir, "orch", "x");
+  const audit = path.join(dir, "a.md");
+  team("docs", "--dir", dir, "--audit", audit);
+  run(["note", "--dir", dir, "orch", "Chose", "SQLite"], "2026-12-17T10:05:00"); // no Z: local time
+  run(["note", "--dir", dir, "eng", "Done"], "2026-12-17T10:06:00");
+  assert.equal(fs.readFileSync(audit, "utf8"), "# Audit log\n\n- [2026-12-17 10:05] orch: Chose SQLite\n- [2026-12-17 10:06] eng: Done\n");
+  assert.equal(docs(dir).audit.text, fs.readFileSync(audit, "utf8"));
+  fails(/nobody/, "note", "--dir", dir, "nobody", "x");
+  fs.rmSync(dir, { recursive: true });
+});
+
+test("an old state without audit works with docs, sync and note", () => {
+  const dir = fresh();
+  const d = state(dir);
+  delete d.audit;
+  fs.writeFileSync(path.join(dir, "team.js"), "window.TEAM = " + JSON.stringify(d) + ";\n");
+  fs.rmSync(path.join(dir, "docs.js"), { force: true });
+  assert.equal(team("sync", "--dir", dir).trim(), "SYNCED plan=- audit=-");
+  fails(/audit/, "note", "--dir", dir, "orch", "x");
+  team("docs", "--dir", dir, "--audit", path.join(dir, "a.md"));
+  team("note", "--dir", dir, "orch", "x");
+  fs.rmSync(dir, { recursive: true });
+});
+
+test("init --audit stores the path; a 2000-line file syncs", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "team-test-"));
+  const aud = path.join(dir, "a.md");
+  fs.writeFileSync(aud, "# A\n");
+  team("init", "--feature", "F", "--audit", aud, "--dir", dir);
+  assert.equal(state(dir).audit, aud);
+  const big = path.join(dir, "big.md");
+  fs.writeFileSync(big, Array.from({ length: 2000 }, (_, i) => `- line ${i}`).join("\n") + "\n");
+  team("docs", "--dir", dir, "--plan", big);
+  assert.equal(team("sync", "--dir", dir).trim(), "SYNCED plan=2000 audit=1");
+  fs.rmSync(dir, { recursive: true });
 });

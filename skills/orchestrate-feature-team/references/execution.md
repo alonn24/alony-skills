@@ -27,13 +27,13 @@ Only if the user asked in pre-flight. One worktree; each engineer owns disjoint 
 2. Keep three lists in the audit, never merged: Verified by me / Reported only / Not run by anyone.
 3. A red test run that was not pasted is "red step not seen". A failure called "pre-existing" needs one run on the base branch or is "unconfirmed".
 4. Open at least one screenshot per distinct state before saying the visuals are fine.
-5. Append to the audit: Asked / Came back / Verified / Not verified / Flags for the user. Tick plan boxes.
+5. Append to the audit: Asked / Came back / Verified / Not verified / Flags for the user. Tick plan boxes. Then `T sync --dir <DIR>` (also after any direct audit or plan edit). Log every decision with `T note --dir <DIR> orch "<decision>"`.
 6. If an agent could not do something (login wall, tool no-op), fix the blocker for it or measure with another agent. Never accept an estimate as a measurement.
 7. If the report shows a deviation from the plan or a scope change, see Drift.
 
 ## Drift
 
-Send the deviation to Product (SendMessage). Product accepts, rejects or updates the plan, and may consult Stakeholder. If no mission matches, log it against the nearest one. Record it: `T drift --dir <DIR> m1 --verdict accepted|rejected|updated|escalated "<text>"`. On `rejected` the owner reworks: `T mission --dir <DIR> <id> --state working --bounce`. Small drifts are allowed and need no user question. Only critical ones go to the user (verdict `escalated`). Changes found later go back to Product.
+Send the deviation to Product (SendMessage). Product accepts, rejects or updates the plan, and may consult Stakeholder. If no mission matches, log it against the nearest one. Record it with `T note` (the verdict and why) and `T drift --dir <DIR> m1 --verdict accepted|rejected|updated|escalated "<text>"`. On `rejected` the owner reworks: `T mission --dir <DIR> <id> --state working --bounce`. Small drifts are allowed and need no user question. Only critical ones go to the user (verdict `escalated`). Changes found later go back to Product.
 
 ## New session
 

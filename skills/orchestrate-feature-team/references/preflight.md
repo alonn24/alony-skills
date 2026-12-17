@@ -3,7 +3,7 @@
 `T` is `node <skill>/scripts/team.mjs`. Spawn nothing yet.
 
 1. Infer what you can from the user's input: the feature, issue or task links, a plan file. Ask only for what is missing.
-2. `T init --feature "<name>" [--plan <file>] --roles prod,stk` (add `--plan` when the user supplied one). It prints `DIR=` and `LINK=`; pass DIR as `--dir` to every later call. A new run starts in phase `preflight`.
+2. `T init --feature "<name>" [--plan <file>] --roles prod,stk` (add `--plan` when the user supplied one, and `--audit <file>` when the audit path is already known; the file must exist before `T sync`). It prints `DIR=` and `LINK=`; pass DIR as `--dir` to every later call. A new run starts in phase `preflight`.
 3. Defaults: Product runs Opus with effort high, Stakeholder runs your own model. Set them with `T agent --dir <DIR> prod --model "Opus 5.5" --effort high` and `T agent --dir <DIR> stk --model "<yours>"`. If the user names other models or effort, use those. The build roles are not on the team yet: they get your own model and default effort when the plan adds them (`T add-agent`), unless the user names others now. The checkpoint approves the build team.
 4. Show the user `T roster --dir <DIR>` plus these questions (2-4 options, recommendation first):
    - Models and effort OK for Product and Stakeholder, and as the default for the build roles?

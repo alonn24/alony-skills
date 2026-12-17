@@ -59,7 +59,9 @@ Each desk also shows the teammate's model, thinking effort and tokens used so fa
 
 ![Kanban view: missions grouped by state](images/team-kanban.png)
 
-**Timeline**: where each teammate's time went (working, waiting, idle, done) and which missions looped back through QA.
+**Timeline**: where each teammate's time went (working, waiting, idle, done) and which missions looped back through QA. Below it, the audit log, shown as written.
+
+**Plan**: the plan file, rendered as light markdown with its checkboxes. The page is opened from disk and cannot read a `.md`, so `sync` copies the plan and audit text into `docs.js` next to `team.js` (`window.TEAM_DOCS = { plan, audit }`), and the page reloads it like `team.js`.
 
 ![Timeline view: per-teammate time bars and rework loops](images/team-timeline.png)
 
@@ -76,6 +78,9 @@ node scripts/team.mjs roster --dir <DIR>                     # id, role, model, 
 node scripts/team.mjs phase --dir <DIR> planning             # preflight planning checkpoint building wrapup done
 node scripts/team.mjs mission --dir <DIR> m1 --title "Export endpoint" --owner eng
 node scripts/team.mjs mission --dir <DIR> m2 --title "Export UI" --owner eng --depends m1
+node scripts/team.mjs docs --dir <DIR> --plan /abs/plan.md --audit /abs/plan.audit.md   # the audit file must exist
+node scripts/team.mjs note --dir <DIR> orch "Chose SQLite"   # append to the audit, then sync
+node scripts/team.mjs sync --dir <DIR>                       # after any direct edit of the plan or audit
 node scripts/team.mjs next --dir <DIR>                       # missions ready to start: "m1 eng"
 node scripts/team.mjs drift --dir <DIR> m1 --verdict updated "Added CSV export"
 node scripts/team.mjs session --dir <DIR>                    # new session: prints COMPACT=<ids>
@@ -94,6 +99,7 @@ Written by the script; shown here for reference. [`assets/team.example.json`](as
 | Key | Contents |
 |---|---|
 | `feature`, `plan`, `startedAt`, `updatedAt` | Run header |
+| `audit` | Path of the audit file (like `plan`); `docs.js` holds both files' text |
 | `phase` | `preflight` / `planning` / `checkpoint` / `building` / `wrapup` / `done` |
 | `session` | Session number, starts at 1 |
 | `drifts[]` | `[time, missionId, verdict, text]`, verdict `accepted` / `rejected` / `updated` / `escalated` |
@@ -110,6 +116,7 @@ SKILL.md                     the skill: entry point and gates
 references/                  the phases: preflight, planning, execution, team-office
 assets/team-view.html        Team office page (one static file, no build)
 assets/team.template.js      starting state the script copies
+docs.js                      (in the run folder) plan and audit text the page shows, written by sync
 scripts/team.mjs             the only writer of team.js
 scripts/team.test.mjs        its tests
 assets/team.example.json     sample run
