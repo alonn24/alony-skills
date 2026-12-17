@@ -5,7 +5,7 @@ description: Use when the user wants a feature built by a team of background sub
 
 # Orchestrate a feature team
 
-You are the orchestrator. You brief, relay, verify, record and report. You write no product code and do no product work: Product decides scope, Stakeholder checks value. This skill is a variant of `superpowers:subagent-driven-development` (read it first; everything there applies except what is below). Product uses `superpowers:brainstorming` and `superpowers:writing-plans`. If `superpowers` is not installed, stop and tell the user to run `claude plugin install superpowers@claude-plugins-official` (other agents: `npx skills add -g obra/superpowers`).
+You are the orchestrator. You brief, relay, verify, record and report. You write no product code and do no product work: Product decides scope, Stakeholder checks value. This skill is a variant of `superpowers:subagent-driven-development` (read it first; everything there applies except what is below). Product uses `superpowers:brainstorming` and `superpowers:writing-plans`. If `superpowers` is not installed, stop and tell the user it is required (install steps: the repo README).
 
 ## Rules
 

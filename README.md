@@ -15,6 +15,8 @@ These skills need other skills to work:
 | [superpowers](https://github.com/obra/superpowers) | orchestrate-feature-team builds on `superpowers:subagent-driven-development` | Required |
 | [impeccable](https://github.com/pbakaus/impeccable) | orchestrate-feature-team uses it for UI polish rounds | Optional, for UI work |
 
+superpowers is a required, known dependency: orchestrate-feature-team stops and asks you to install it if it is missing.
+
 orchestrate-feature-team's Team office script also needs Node 18 or later, the same Node that `npx` uses.
 
 ### Claude Code
@@ -35,7 +37,6 @@ Restart Claude Code afterwards so it loads the new skills. Inside a session, `/p
 ### Other agents (Codex, Cursor, ...)
 
 ```sh
-npx skills add -g obra/superpowers
 npx skills add -g alonn24/alony-skills
 npx skills add -g pbakaus/impeccable   # optional
 ```

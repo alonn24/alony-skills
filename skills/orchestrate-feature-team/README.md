@@ -4,7 +4,7 @@ Builds a feature with a team of background subagents, from an idea, an issue or 
 
 ![Team office: a live view of an agent team running a plan](images/team-office.png)
 
-**Requires** [superpowers](https://github.com/obra/superpowers); [impeccable](https://github.com/pbakaus/impeccable) is optional, for UI polish. See the [install guide](../../README.md#install).
+**Requires** [superpowers](https://github.com/obra/superpowers) (a required, known dependency: install it with `claude plugin install superpowers@claude-plugins-official`; the skill stops if it is missing); [impeccable](https://github.com/pbakaus/impeccable) is optional, for UI polish. See the [install guide](../../README.md#install).
 
 **Triggers:** "create teammates", "you are the orchestrator", "execution audit", or asking for a feature to be built by a team of subagents from an idea, an issue or a plan.
 
