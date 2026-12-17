@@ -42,6 +42,7 @@
   .brand svg { flex:none; }
   .brand b { font-weight:700; font-size:16px; letter-spacing:0; white-space:nowrap; }
   .brand .feat { color:var(--band-mut); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .brand .phase { flex:none; white-space:nowrap; font-size:11px; font-weight:600; padding:2px 6px; color:var(--band-ink); background:var(--panel); box-shadow:0 0 0 2px var(--edge); }
   .brand .feat .num { color:var(--band-ink); }
   .tabs { display:flex; gap:6px; margin:0 auto; }
   .tab { background:none; border:0; color:var(--band-mut); padding:6px 12px; cursor:pointer; font-size:16px; }
@@ -262,11 +263,18 @@ function sampleTeam(now) {
   const t0 = now - 128 * 60000, M = m => new Date(t0 + m * 60000).toISOString();
   return {
     version: 1,
+    phase: "building", session: 1, drifts: [],
     feature: "Parents dashboard: weekly PDF export",
     plan: "plans/weekly-export.md",
     startedAt: M(0),
     updatedAt: M(122),
     agents: [
+      { id:"prod", role:"Product", model:"Opus 5.5", effort:"high", tokens:74000, status:"done", since:M(4), waitingOn:null, mission:null, queue:[],
+        history:[["working",M(0),M(4)],["done",M(4),null]],
+        log:[[M(0),"Wrote the plan: scope and no-scope, team proposal"]] },
+      { id:"stk", role:"Stakeholder", model:"Opus 5.5", effort:"medium", tokens:31000, status:"done", since:M(3), waitingOn:null, mission:null, queue:[],
+        history:[["working",M(0),M(3)],["done",M(3),null]],
+        log:[[M(0),"Confirmed the value: parents get a weekly report without logging in"]] },
       { id:"orch", role:"Orchestrator", model:"Opus 5.5", effort:"high", tokens:412000, status:"working", since:M(118), waitingOn:null, mission:"m11", queue:["m10","m12"],
         history:[["working",M(0),M(30)],["idle",M(30),M(58)],["working",M(58),M(64)],["idle",M(64),M(118)],["working",M(118),null]],
         log:[[M(0),"Read the plan, created the audit file"],[M(5),"Dispatched engineer: export endpoint"],[M(6),"Dispatched designer: PDF layout"],
@@ -328,6 +336,8 @@ const LOOK = {
   rev:  { shirt:"#8b6b3d", hair:"#a3a8b0", skin:"#e9b994", acc:"glasses" },
   dba:  { shirt:"#6b4fa0", hair:"#5a3a22", skin:"#d9a27c", acc:"" },
   ops:  { shirt:"#d0702a", hair:"#222222", skin:"#b57a55", acc:"headset" },
+  prod: { shirt:"#7fa832", hair:"#2a1a12", skin:"#e8b896", acc:"bun" },
+  stk:  { shirt:"#3a3f55", hair:"#c9ccd6", skin:"#d9a27c", acc:"tie" },
 };
 const FALLBACK_LOOKS = ["#6a7a8c", "#9a5bd6", "#c26a2f"];
 function lookFor(id, i) { return LOOK[id] || { shirt: FALLBACK_LOOKS[i % 3], hair:"#3a3030", skin:"#e2b08c", acc:"" }; }
@@ -340,9 +350,11 @@ function figure(look, status, px = 3, headOnly = false) {
   // hair + face
   s += R(6,1,8,2,hair) + R(5,2,1,3,hair) + R(14,2,1,3,hair) + R(6,3,8,5,skin);
   if (acc === "long") s += R(5,3,1,6,hair) + R(14,3,1,6,hair) + R(6,3,3,1,hair);
+  if (acc === "bun") s += R(8,0,4,1,hair) + R(9,-1,2,1,hair);
   if (acc === "beanie") s += R(5,0,10,3,"#33475b") + R(5,3,10,1,"#26384a");
   if (acc === "cap") s += R(5,0,10,3,"#0d5f5c") + R(5,3,10,1,"#0a4a48");
   if (acc === "headset") s += R(6,0,8,1,"#2a2a35") + R(5,1,1,2,"#2a2a35") + R(14,1,1,2,"#2a2a35") + R(4,4,2,2,"#2a2a35") + R(14,4,2,2,"#2a2a35") + R(5,6,1,1,"#2a2a35") + R(6,7,2,1,"#2a2a35");
+  if (acc === "tie" && !headOnly) s += R(9,9,2,1,"#f4f4fa") + R(9,10,2,3,"#c0392b");
   const lookAway = status === "waiting" ? 1 : 0;
   if (acc === "glasses") s += R(7,4,3,3,"#4a3a2c") + R(11,4,3,3,"#4a3a2c") + R(10,5,1,1,"#4a3a2c") + R(8,5,1,1,"#e8eef6") + R(12,5,1,1,"#e8eef6");
   if (status === "idle") s += R(8,5,2,1,dark) + R(11,5,2,1,dark);
@@ -416,7 +428,7 @@ function render() {
 
   document.title = `Team office · ${data.feature}`;
   document.getElementById("brand").innerHTML =
-    `${figure(LOOK.orch, "idle", 2, true)}<b>Team office</b><span class="feat">${esc(data.feature)} · started <span class="num">${clock(data.startedAt)}</span>, running <span class="num">${dur(mins(data.startedAt))}</span>${(() => { const n = data.agents.reduce((s, a) => s + (a.tokens || 0), 0); return n ? ` · <span class="num">${tok(n)}</span> tokens` : ""; })()}</span>`;
+    `${figure(LOOK.orch, "idle", 2, true)}<b>Team office</b>${data.phase ? `<span class="phase">Phase: ${esc(data.phase)} · drifts: <span class="num">${(data.drifts || []).length}</span></span>` : ""}<span class="feat">${esc(data.feature)} · started <span class="num">${clock(data.startedAt)}</span>, running <span class="num">${dur(mins(data.startedAt))}</span>${(() => { const n = data.agents.reduce((s, a) => s + (a.tokens || 0), 0); return n ? ` · <span class="num">${tok(n)}</span> tokens` : ""; })()}</span>`;
   renderFresh();
   document.getElementById("n-kanban").textContent = data.missions.filter(m => m.state !== "done").length;
 

@@ -1,10 +1,73 @@
 {
   "version": 1,
+  "phase": "done",
+  "session": 1,
+  "drifts": [],
   "feature": "Parents dashboard: weekly PDF export",
   "plan": "plans/weekly-export.md",
   "startedAt": "2026-12-16T13:21:53.429Z",
   "updatedAt": "2026-12-16T15:23:53.429Z",
   "agents": [
+    {
+      "id": "prod",
+      "role": "Product",
+      "model": "Opus 5.5",
+      "effort": "high",
+      "tokens": 74000,
+      "status": "done",
+      "since": "2026-12-16T13:25:53.429Z",
+      "waitingOn": null,
+      "mission": null,
+      "queue": [],
+      "history": [
+        [
+          "working",
+          "2026-12-16T13:21:53.429Z",
+          "2026-12-16T13:25:53.429Z"
+        ],
+        [
+          "done",
+          "2026-12-16T13:25:53.429Z",
+          null
+        ]
+      ],
+      "log": [
+        [
+          "2026-12-16T13:21:53.429Z",
+          "Wrote the plan: scope and no-scope, team proposal"
+        ]
+      ]
+    },
+    {
+      "id": "stk",
+      "role": "Stakeholder",
+      "model": "Opus 5.5",
+      "effort": "medium",
+      "tokens": 31000,
+      "status": "done",
+      "since": "2026-12-16T13:24:53.429Z",
+      "waitingOn": null,
+      "mission": null,
+      "queue": [],
+      "history": [
+        [
+          "working",
+          "2026-12-16T13:21:53.429Z",
+          "2026-12-16T13:24:53.429Z"
+        ],
+        [
+          "done",
+          "2026-12-16T13:24:53.429Z",
+          null
+        ]
+      ],
+      "log": [
+        [
+          "2026-12-16T13:21:53.429Z",
+          "Confirmed the value: parents get a weekly report without logging in"
+        ]
+      ]
+    },
     {
       "id": "orch",
       "role": "Orchestrator",
@@ -404,13 +467,13 @@
       "2026-12-16T13:26:53.429Z",
       "orch",
       "eng",
-      "Build the weekly export endpoint (plan \u00a72)"
+      "Build the weekly export endpoint (plan §2)"
     ],
     [
       "2026-12-16T13:27:53.429Z",
       "orch",
       "des",
-      "Design the PDF page (plan \u00a73)"
+      "Design the PDF page (plan §3)"
     ],
     [
       "2026-12-16T13:47:53.429Z",
