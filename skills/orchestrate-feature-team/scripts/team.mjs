@@ -2,6 +2,7 @@
 // Team office state CLI: the only writer of team.js. No dependencies.
 // Run `node team.mjs help` for the commands.
 import fs from "node:fs";
+import { createHash } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
@@ -10,21 +11,38 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const ASSETS = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "assets");
 const PREFIX = "window.TEAM = ";
 const AGENT_STATES = ["working", "waiting", "blocked", "idle", "done"];
+const PHASES = ["preflight", "planning", "checkpoint", "building", "wrapup", "done"];
+const VERDICTS = ["accepted", "rejected", "updated", "escalated"];
 const MISSION_STATES = ["queued", "working", "waiting", "blocked", "done"];
 
 const HELP = `Team office: node team.mjs <command> [args]
 
-  init --plan <file> [--feature <name>] [--roles eng,rev,qa,sec:Security reviewer] [--dir <dir>]
-      Copy the page and a fresh team.js into a temp folder (kept if it exists). Prints DIR and LINK.
-      Roles: ids from the template (eng rev des qa dba ops); id:Name adds a custom one. orch is always in.
+  init [--plan <file>] [--feature <name>] [--audit <file>] [--roles prod,stk,eng,rev,qa,sec:Security reviewer] [--dir <dir>]
+      Needs --plan or --feature; the folder is named after the plan file, else a slug of the feature. Copy the page and a fresh team.js into a temp folder (kept if it exists). Prints DIR and LINK.
+      Roles: ids from the template (prod stk eng rev des qa dba ops); id:Name adds a custom one. orch is always in.
+  phase --dir <dir> <phase> [--plan <file>]
+      phase: ${PHASES.join(" ")}. Logs "phase: <phase>" on orch. "done" sets every agent done, no mission.
+  session --dir <dir>                    New session: every agent that ever ran must compact. Prints COMPACT=<ids|none>.
+  roster --dir <dir>                     Markdown table of id, role, model, effort.
+  next --dir <dir>                       Missions ready to start, the first per owner: "<missionId> <owner>" per line, or none.
+  drift --dir <dir> <missionId> --verdict ${VERDICTS.join("|")} <text...>
+      Log a deviation from the plan and what Product decided.
+  docs --dir <dir> [--plan <file>] [--audit <file>]
+      Set the plan and audit file paths (use absolute paths; sync reads them as given). A missing audit file is created with its sections.
+  sync --dir <dir>                       Copy the plan and audit text into docs.js and refresh the page. Prints SYNCED plan=<lines|-> audit=<lines|->.
+  tick --dir <dir> [--report-only] <text...>
+      Tick the one open plan box whose line contains <text> (fails on 0 or 2+ matches), then sync.
+  note --dir <dir> <who> <text...>       Append "- [YYYY-MM-DD HH:MM] <who>: <text>" to the audit file, then sync.
   open --dir <dir>                       Open the page in the default browser.
   add-agent --dir <dir> <id> --role <name> [--model <m>] [--effort <e>]
   remove-agent --dir <dir> <id>
+  orch is set working while any other agent is working, waiting or blocked, and idle after (unless it has a mission).
   agent --dir <dir> <id> [--status <s>] [--mission <id|none>] [--waiting-on <id|none>]
-        [--queue <id,id|none>] [--model <m>] [--effort <e>] [--add-tokens <n>]
+        [--queue <id,id|none>] [--model <m>] [--effort <e>] [--add-tokens <n>] [--compacted]
       status: ${AGENT_STATES.join(" ")}
-  mission --dir <dir> <id> [--title <t>] [--owner <agent>] [--state <s>] [--waiting-on <id|none>] [--note <t>] [--bounce]
+  mission --dir <dir> <id> [--title <t>] [--owner <agent>] [--state <s>] [--waiting-on <id|none>] [--note <t>] [--bounce] [--depends <id,id|none>]
       Creates the mission when new (needs --title and --owner). state: ${MISSION_STATES.join(" ")}
+      --state done sets the owner idle (mission none) when this was its current mission.
   msg --dir <dir> <from> <to> <text...>  A brief, report or question between two agents.
   log --dir <dir> <agent> <text...>      A line in one agent's mission log.
   show --dir <dir>                       Print a one-line-per-agent summary.`;
@@ -33,7 +51,7 @@ function fail(msg) { console.error(`team: ${msg}`); process.exit(1); }
 
 function parse(argv) {
   const flags = {}, pos = [];
-  const bools = new Set(["bounce"]);
+  const bools = new Set(["bounce", "compacted", "report-only"]);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (!a.startsWith("--")) { pos.push(a); continue; }
@@ -83,18 +101,54 @@ function newAgent(id, role) {
   return { id, role, model: null, effort: null, tokens: 0, status: "idle", waitingOn: null, mission: null, queue: [], history: [], log: [] };
 }
 
+// docs.js carries the plan and audit text for the page, which cannot read .md from disk.
+// JSON-escape plus < and U+2028/9 so no text can end the script or the string early.
+function writeDocs(dir, docs) {
+  const json = JSON.stringify(docs, null, 2).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+  const file = path.join(dir, "docs.js"), tmp = file + ".tmp";
+  fs.writeFileSync(tmp, `window.TEAM_DOCS = ${json};\n`);
+  fs.renameSync(tmp, file);
+}
+
+const lineCount = t => t ? t.replace(/\n$/, "").split("\n").length : 0;
+
+// Reads every set file first, so one unreadable file leaves docs.js untouched.
+function sync(dir, d, now) {
+  const docs = {}, counts = [];
+  for (const k of ["plan", "audit"]) {
+    const file = d[k];
+    if (!file) { docs[k] = null; counts.push("-"); continue; }
+    let text;
+    try { text = fs.readFileSync(file, "utf8"); } catch { fail(`cannot read ${file}`); }
+    docs[k] = { file, text, syncedAt: now };
+    counts.push(lineCount(text));
+  }
+  writeDocs(dir, docs);
+  return `SYNCED plan=${counts[0]} audit=${counts[1]}`;
+}
+
+// Always the current page: a run folder made before a page change would otherwise keep the old one.
+const copyPage = dir => fs.copyFileSync(path.join(ASSETS, "team-view.html"), path.join(dir, "team-view.html"));
+
+const AUDIT_SKELETON = "# Execution audit\n\n## Rules in force\n\n## Timeline\n\n## Pending\n\n## Handoff log\n\n## Notes\n";
+
 function init(flags) {
-  allow(flags, ["plan", "feature", "roles", "dir"]);
-  if (!flags.plan) fail("init needs --plan <file>");
-  const name = path.basename(flags.plan).replace(/\.[^.]+$/, "");
+  allow(flags, ["plan", "feature", "roles", "dir", "audit"]);
+  if (!flags.plan && !flags.feature) fail("init needs --plan or --feature");
+  let name = flags.plan ? path.basename(flags.plan).replace(/\.[^.]+$/, "")
+    : flags.feature.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  // a non-ASCII-only feature slugs to nothing: keep folders apart with a short hash
+  if (!name && !flags.plan && /[^\x00-\x7f]/.test(flags.feature)) name = "feature-" + createHash("sha1").update(flags.feature).digest("hex").slice(0, 6);
+  if (!name || name === "." || name === "..") fail("init can't make a folder name from that --plan or --feature; pass --dir");
   const dir = path.resolve(flags.dir || path.join(os.tmpdir(), "team-office", name));
   fs.mkdirSync(dir, { recursive: true });
-  fs.copyFileSync(path.join(ASSETS, "team-view.html"), path.join(dir, "team-view.html")); // always the current page
+  copyPage(dir);
   if (!fs.existsSync(path.join(dir, "team.js"))) {
     const tpl = fs.readFileSync(path.join(ASSETS, "team.template.js"), "utf8").trim();
     const d = JSON.parse(tpl.slice(PREFIX.length).replace(/;\s*$/, ""));
     const now = new Date().toISOString();
-    Object.assign(d, { feature: flags.feature || name, plan: flags.plan, startedAt: now });
+    Object.assign(d, { feature: flags.feature || name, plan: flags.plan || "", audit: flags.audit || "", startedAt: now });
+    if (flags.audit && !fs.existsSync(flags.audit)) fs.writeFileSync(flags.audit, AUDIT_SKELETON);
     if (flags.roles) {
       const want = flags.roles.split(",").map(s => s.trim()).filter(Boolean);
       const keep = new Set(["orch", ...want.map(r => r.split(":")[0])]);
@@ -110,11 +164,13 @@ function init(flags) {
     for (const a of d.agents) { a.since = now; a.history = [["idle", now, null]]; }
     writeState(dir, d, now);
   }
+  if (!fs.existsSync(path.join(dir, "docs.js"))) writeDocs(dir, { plan: null, audit: null }); // so the page never 404s
   console.log(`DIR=${dir}\nLINK=${pathToFileURL(path.join(dir, "team-view.html")).href}?src=team.js`);
 }
 
 function open(flags) {
   allow(flags, ["dir"]);
+  copyPage(path.resolve(flags.dir));
   const link = `${pathToFileURL(path.join(path.resolve(flags.dir), "team-view.html")).href}?src=team.js`;
   const [cmd, args] = process.platform === "darwin" ? ["open", [link]]
     : process.platform === "win32" ? ["cmd", ["/c", "start", "", link]] : ["xdg-open", [link]];
@@ -130,7 +186,8 @@ export function run(argv, now = new Date().toISOString()) {
   if (cmd === "open") return open(flags);
   if (!flags.dir) fail(`${cmd} needs --dir <dir> (printed by init)`);
   const dir = path.resolve(flags.dir), d = readState(dir);
-  const text = () => pos.slice(cmd === "msg" ? 2 : 1).join(" ") || fail(`${cmd} needs text`);
+  d.phase ??= "preflight"; d.session ??= 1; d.drifts ??= []; d.audit ??= ""; // old team.js files lack these
+  const text = () => pos.slice(cmd === "msg" ? 2 : cmd === "tick" ? 0 : 1).join(" ") || fail(`${cmd} needs text`);
 
   switch (cmd) {
     case "add-agent": {
@@ -152,7 +209,7 @@ export function run(argv, now = new Date().toISOString()) {
       break;
     }
     case "agent": {
-      allow(flags, ["dir", "status", "mission", "waiting-on", "queue", "model", "effort", "add-tokens"]);
+      allow(flags, ["dir", "status", "mission", "waiting-on", "queue", "model", "effort", "add-tokens", "compacted"]);
       const a = agentOf(d, pos[0]);
       if (flags.status) setStatus(a, flags.status, now);
       if ("mission" in flags) {
@@ -169,6 +226,7 @@ export function run(argv, now = new Date().toISOString()) {
         a.queue = flags.queue === "none" ? [] : flags.queue.split(",").map(s => s.trim()).filter(Boolean);
         for (const m of a.queue) if (!missionOf(d, m)) fail(`no mission "${m}" for the queue`);
       }
+      if (flags.compacted) a.compact = false;
       if ("model" in flags) a.model = none(flags.model);
       if ("effort" in flags) a.effort = none(flags.effort);
       if ("add-tokens" in flags) {
@@ -179,7 +237,7 @@ export function run(argv, now = new Date().toISOString()) {
       break;
     }
     case "mission": {
-      allow(flags, ["dir", "title", "owner", "state", "waiting-on", "note", "bounce"]);
+      allow(flags, ["dir", "title", "owner", "state", "waiting-on", "note", "bounce", "depends"]);
       const [id] = pos;
       if (!id) fail("mission needs <id>");
       let m = missionOf(d, id);
@@ -188,12 +246,30 @@ export function run(argv, now = new Date().toISOString()) {
         m = { id, title: flags.title, owner: flags.owner, state: "queued", since: now };
         d.missions.push(m);
       }
+      if ("depends" in flags) {
+        const deps = flags.depends === "none" ? [] : [...new Set(flags.depends.split(",").map(s => s.trim()).filter(Boolean))];
+        for (const dep of deps) {
+          if (dep === id) fail(`mission "${id}" can't depend on itself`);
+          if (!missionOf(d, dep)) fail(`no mission "${dep}" in --depends`);
+          const seen = new Set(), walk = x => {
+            if (x === id) fail(`dependency cycle: "${dep}" already depends on "${id}"`);
+            if (seen.has(x)) return;
+            seen.add(x);
+            for (const y of missionOf(d, x)?.dependsOn ?? []) walk(y);
+          };
+          walk(dep);
+        }
+        m.dependsOn = deps;
+      }
       if (flags.title) m.title = flags.title;
       if (flags.owner) { agentOf(d, flags.owner); m.owner = flags.owner; }
       if (flags.state) {
         if (!MISSION_STATES.includes(flags.state)) fail(`state must be one of: ${MISSION_STATES.join(", ")}`);
         if (m.state !== flags.state) { m.state = flags.state; m.since = now; }
         if (m.state !== "waiting" && m.state !== "blocked") delete m.waitingOn;
+        // a finished mission frees its owner, so nobody is left "working" on done work
+        const o = d.agents.find(a => a.id === m.owner);
+        if (m.state === "done" && o?.mission === id && o.status !== "done") { setStatus(o, "idle", now); o.mission = null; }
       }
       if ("waiting-on" in flags) { const w = none(flags["waiting-on"]); if (w) { agentOf(d, w); m.waitingOn = w; } else delete m.waitingOn; }
       if ("note" in flags) { if (flags.note === "none") delete m.note; else m.note = flags.note; }
@@ -212,14 +288,110 @@ export function run(argv, now = new Date().toISOString()) {
       agentOf(d, pos[0]).log.push([now, text()]);
       break;
     }
+    case "docs": {
+      allow(flags, ["dir", "plan", "audit"]);
+      if (!flags.plan && !flags.audit) fail("docs needs --plan <file> or --audit <file>");
+      if (flags.plan) d.plan = flags.plan;
+      if (flags.audit) { d.audit = flags.audit; if (!fs.existsSync(d.audit)) fs.writeFileSync(d.audit, AUDIT_SKELETON); }
+      break;
+    }
+    case "sync": {
+      allow(flags, ["dir"]);
+      copyPage(dir);
+      console.log(sync(dir, d, now));
+      return;
+    }
+    case "note": {
+      allow(flags, ["dir"]);
+      const [who] = pos;
+      agentOf(d, who);
+      if (!d.audit) fail("note needs an audit file: run docs --audit <file> first");
+      const t = new Date(now), p = n => String(n).padStart(2, "0");
+      const stamp = `${t.getFullYear()}-${p(t.getMonth() + 1)}-${p(t.getDate())} ${p(t.getHours())}:${p(t.getMinutes())}`;
+      const line = `- [${stamp}] ${who}: ${text()}\n`;
+      if (!fs.existsSync(d.audit)) fs.writeFileSync(d.audit, AUDIT_SKELETON);
+      fs.appendFileSync(d.audit, line);
+      sync(dir, d, now);
+      return;
+    }
+    case "tick": {
+      allow(flags, ["dir", "report-only"]);
+      if (!d.plan) fail("tick needs a plan file: run docs --plan <file> first");
+      const want = text();
+      let plan;
+      try { plan = fs.readFileSync(d.plan, "utf8"); } catch { fail(`cannot read ${d.plan}`); }
+      const lines = plan.split("\n"), hits = [];
+      lines.forEach((l, i) => { if (/^\s*[-*] \[ \] /.test(l) && l.includes(want)) hits.push(i); });
+      if (hits.length !== 1) fail(`tick needs exactly one open box containing "${want}"; found ${hits.length}`);
+      const i = hits[0];
+      lines[i] = lines[i].replace("[ ]", "[x]") + (flags["report-only"] ? " *(report only)*" : "");
+      fs.writeFileSync(d.plan, lines.join("\n"));
+      copyPage(dir);
+      console.log(`TICKED ${lines[i].trim()}`);
+      sync(dir, d, now);
+      return;
+    }
+    case "phase": {
+      allow(flags, ["dir", "plan"]);
+      const [p] = pos;
+      if (!PHASES.includes(p)) fail(`phase must be one of: ${PHASES.join(", ")}`);
+      d.phase = p;
+      if (flags.plan) d.plan = flags.plan;
+      agentOf(d, "orch").log.push([now, `phase: ${p}`]);
+      if (p === "done") for (const a of d.agents) { setStatus(a, "done", now); a.mission = null; a.queue = []; }
+      break;
+    }
+    case "session": {
+      allow(flags, ["dir"]);
+      d.session += 1;
+      // only agents that ever ran hold a chat to compact
+      for (const a of d.agents) if (a.id !== "orch" && a.history.some(h => h[0] !== "idle")) a.compact = true;
+      writeState(dir, d, now);
+      console.log(`COMPACT=${d.agents.filter(a => a.compact).map(a => a.id).join(",") || "none"}`);
+      return;
+    }
+    case "roster": {
+      allow(flags, ["dir"]);
+      console.log("| id | role | model | effort |\n|---|---|---|---|");
+      for (const a of d.agents) console.log(`| ${a.id} | ${a.role} | ${a.model ?? "session model"} | ${a.effort ?? "default"} |`);
+      return;
+    }
+    case "next": {
+      allow(flags, ["dir"]);
+      const taken = new Set(), ready = [];
+      for (const m of d.missions) {
+        const owner = d.agents.find(a => a.id === m.owner); // owner may have been removed
+        if (m.state !== "queued" || !owner || owner.status === "working" || taken.has(owner.id)) continue;
+        if (!(m.dependsOn ?? []).every(x => missionOf(d, x)?.state === "done")) continue;
+        taken.add(owner.id); ready.push(`${m.id} ${m.owner}`); // one mission per owner: the first ready one
+      }
+      console.log(ready.join("\n") || "none");
+      return;
+    }
+    case "drift": {
+      allow(flags, ["dir", "verdict"]);
+      const [id] = pos;
+      if (!missionOf(d, id)) fail(`no mission "${id}"`);
+      if (!VERDICTS.includes(flags.verdict)) fail(`--verdict must be one of: ${VERDICTS.join(", ")}`);
+      d.drifts.push([now, id, flags.verdict, text()]);
+      break;
+    }
     case "show": {
       allow(flags, ["dir"]);
       for (const a of d.agents)
         console.log(`${a.id.padEnd(8)} ${a.status.padEnd(8)} mission=${a.mission ?? "-"} waitingOn=${a.waitingOn ?? "-"} queue=${a.queue.join(",") || "-"} tokens=${a.tokens || 0}`);
+      console.log(`phase=${d.phase} session=${d.session} compact=${d.agents.filter(a => a.compact).map(a => a.id).join(",") || "-"}`);
       console.log(`missions: ${d.missions.map(m => `${m.id}:${m.state}`).join(" ") || "-"}; messages: ${d.messages.length}`);
       return;
     }
     default: fail(`unknown command "${cmd}". Run: node team.mjs help`);
+  }
+  // The orchestrator is active while anyone else is; then idle, unless it works its own mission.
+  const orch = d.agents.find(a => a.id === "orch");
+  const busy = d.agents.some(a => a !== orch && ["working", "waiting", "blocked"].includes(a.status));
+  if (orch && orch.status !== "done") {
+    if (busy) setStatus(orch, "working", now);
+    else if (orch.status === "working" && !orch.mission) setStatus(orch, "idle", now);
   }
   writeState(dir, d, now);
 }

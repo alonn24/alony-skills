@@ -6,6 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { run } from "./team.mjs";
 
 const CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "team.mjs");
 const team = (...args) => execFileSync("node", [CLI, ...args], { encoding: "utf8" });
@@ -69,5 +70,314 @@ test("bad input is refused and the file is untouched", () => {
     assert.match(r.stderr, /^team: /);
   }
   assert.equal(fs.readFileSync(path.join(dir, "team.js"), "utf8"), before);
+  fs.rmSync(dir, { recursive: true });
+});
+
+const fresh = (...extra) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "team-test-"));
+  team("init", "--feature", "Export", "--dir", dir, ...extra);
+  return dir;
+};
+const fails = (re, ...args) => {
+  const r = spawnSync("node", [CLI, ...args], { encoding: "utf8" });
+  assert.notEqual(r.status, 0, args.join(" "));
+  assert.match(r.stderr, /^team: /);
+  assert.match(r.stderr, re);
+};
+
+test("init from a feature, phase, session/compact, roster", () => {
+  const dir = fresh();
+  let d = state(dir);
+  assert.equal(d.feature, "Export");
+  assert.equal(d.phase, "preflight");
+  assert.equal(d.session, 1);
+  assert.equal(d.agents.find(a => a.id === "prod").model, "Opus 5.5");
+  assert.ok(d.agents.some(a => a.id === "stk"));
+  fails(/--plan or --feature/, "init", "--dir", dir + "-x");
+
+  team("phase", "--dir", dir, "planning");
+  assert.equal(state(dir).phase, "planning");
+  team("phase", "--dir", dir, "building", "--plan", "p.md");
+  d = state(dir);
+  assert.equal(d.phase, "building");
+  assert.equal(d.plan, "p.md");
+  assert.equal(d.agents[0].log.at(-1)[1], "phase: building");
+  fails(/phase/, "phase", "--dir", dir, "lunch");
+
+  // only agents that were ever spawned (a non-idle history entry) must compact
+  assert.match(team("session", "--dir", dir), /^COMPACT=none\n/);
+  for (const id of ["prod", "eng", "rev"]) team("agent", "--dir", dir, id, "--status", "working");
+  team("agent", "--dir", dir, "rev", "--status", "idle");
+  assert.match(team("session", "--dir", dir), /^COMPACT=prod,eng,rev\n/);
+  assert.match(team("session", "--dir", dir), /^COMPACT=prod,eng,rev\n/);
+  assert.equal(state(dir).session, 4);
+  team("agent", "--dir", dir, "eng", "--compacted");
+  d = state(dir);
+  assert.equal(d.agents.find(a => a.id === "eng").compact, false);
+  assert.equal(d.agents.find(a => a.id === "rev").compact, true);
+  assert.equal(d.agents.find(a => a.id === "stk").compact, undefined);
+  assert.equal(d.agents.find(a => a.id === "orch").compact, undefined);
+  assert.match(team("show", "--dir", dir), /phase=building session=4 compact=prod,rev/);
+
+  const r = team("roster", "--dir", dir);
+  assert.match(r, /\| prod \| Product \| Opus 5\.5 \| high \|/);
+  assert.match(r, /\| stk \| Stakeholder \| session model \| default \|/);
+  fs.rmSync(dir, { recursive: true });
+});
+
+test("an old team.js without the new keys still works", () => {
+  const dir = fresh();
+  const d = state(dir);
+  for (const k of ["phase", "session", "drifts"]) delete d[k];
+  fs.writeFileSync(path.join(dir, "team.js"), "window.TEAM = " + JSON.stringify(d) + ";\n");
+  assert.match(team("show", "--dir", dir), /phase=preflight session=1/);
+  assert.match(team("session", "--dir", dir), /COMPACT=none/);
+  assert.equal(state(dir).session, 2);
+  fs.rmSync(dir, { recursive: true });
+});
+
+test("mission dependencies, next, drift", () => {
+  const dir = fresh("--roles", "eng,eng2:Engineer 2");
+  team("mission", "--dir", dir, "m1", "--title", "A", "--owner", "eng");
+  team("mission", "--dir", dir, "m2", "--title", "B", "--owner", "eng2", "--depends", "m1");
+  assert.equal(team("next", "--dir", dir).trim(), "m1 eng");
+  team("mission", "--dir", dir, "m1", "--state", "done");
+  assert.equal(team("next", "--dir", dir).trim(), "m2 eng2");
+  team("agent", "--dir", dir, "eng2", "--status", "working");
+  assert.equal(team("next", "--dir", dir).trim(), "none");
+  assert.deepEqual(state(dir).missions[1].dependsOn, ["m1"]);
+
+  fails(/depend/, "mission", "--dir", dir, "m1", "--depends", "m1");
+  fails(/cycle/, "mission", "--dir", dir, "m1", "--depends", "m2");
+  fails(/m9/, "mission", "--dir", dir, "m1", "--depends", "m9");
+  team("mission", "--dir", dir, "m2", "--depends", "none");
+  assert.deepEqual(state(dir).missions[1].dependsOn, []);
+
+  team("drift", "--dir", dir, "m1", "--verdict", "updated", "Added", "CSV", "export");
+  const dr = state(dir).drifts[0];
+  assert.deepEqual(dr.slice(1), ["m1", "updated", "Added CSV export"]);
+  fails(/verdict/, "drift", "--dir", dir, "m1", "--verdict", "maybe", "x");
+  fails(/mission/, "drift", "--dir", dir, "m9", "--verdict", "accepted", "x");
+  fs.rmSync(dir, { recursive: true });
+});
+
+test("next: one line per owner, removed owner is absent", () => {
+  const dir = fresh("--roles", "eng,rev");
+  team("mission", "--dir", dir, "m1", "--title", "A", "--owner", "eng");
+  team("mission", "--dir", dir, "m2", "--title", "B", "--owner", "eng");
+  team("mission", "--dir", dir, "m3", "--title", "C", "--owner", "rev");
+  assert.equal(team("next", "--dir", dir), "m1 eng\nm3 rev\n");
+  team("remove-agent", "--dir", dir, "rev");
+  assert.equal(team("next", "--dir", dir), "m1 eng\n");
+  fs.rmSync(dir, { recursive: true });
+});
+
+test("--depends dedupes", () => {
+  const dir = fresh("--roles", "eng");
+  team("mission", "--dir", dir, "m1", "--title", "A", "--owner", "eng");
+  team("mission", "--dir", dir, "m2", "--title", "B", "--owner", "eng", "--depends", "m1,m1");
+  assert.deepEqual(state(dir).missions[1].dependsOn, ["m1"]);
+  fs.rmSync(dir, { recursive: true });
+});
+
+test("every new command works on an old team.js", () => {
+  const dir = fresh("--roles", "eng");
+  const d = state(dir);
+  for (const k of ["phase", "session", "drifts"]) delete d[k];
+  for (const a of d.agents) delete a.compact;
+  fs.writeFileSync(path.join(dir, "team.js"), "window.TEAM = " + JSON.stringify(d) + ";\n");
+  assert.match(team("roster", "--dir", dir), /\| eng \| Engineer \|/);
+  assert.equal(team("next", "--dir", dir), "none\n");
+  team("mission", "--dir", dir, "m1", "--title", "A", "--owner", "eng");
+  team("mission", "--dir", dir, "m2", "--title", "B", "--owner", "eng", "--depends", "m1");
+  team("drift", "--dir", dir, "m1", "--verdict", "accepted", "ok");
+  team("agent", "--dir", dir, "eng", "--compacted");
+  team("phase", "--dir", dir, "building");
+  assert.equal(team("next", "--dir", dir), "m1 eng\n");
+  const e = state(dir);
+  assert.equal(e.phase, "building");
+  assert.equal(e.drifts.length, 1);
+  fs.rmSync(dir, { recursive: true });
+});
+
+test("refused --depends and drift leave team.js byte-identical", () => {
+  const dir = fresh("--roles", "eng");
+  team("mission", "--dir", dir, "m1", "--title", "A", "--owner", "eng");
+  team("mission", "--dir", dir, "m2", "--title", "B", "--owner", "eng", "--depends", "m1");
+  const before = fs.readFileSync(path.join(dir, "team.js"), "utf8");
+  fails(/depend/, "mission", "--dir", dir, "m1", "--depends", "m1");
+  fails(/cycle/, "mission", "--dir", dir, "m1", "--depends", "m2");
+  fails(/m9/, "mission", "--dir", dir, "m2", "--depends", "m9");
+  fails(/verdict/, "drift", "--dir", dir, "m1", "--verdict", "maybe", "x");
+  fails(/mission/, "drift", "--dir", dir, "m9", "--verdict", "accepted", "x");
+  assert.equal(fs.readFileSync(path.join(dir, "team.js"), "utf8"), before);
+  fs.rmSync(dir, { recursive: true });
+});
+
+test("init folder names: refuse empty or .., hash non-ASCII-only", () => {
+  fails(/name/, "init", "--feature", "!!!");
+  fails(/name/, "init", "--plan", "..");
+  const out = team("init", "--feature", "导出");
+  const dir = out.match(/DIR=(.*)/)[1];
+  assert.match(path.basename(dir), /^feature-[0-9a-f]{6}$/);
+  fs.rmSync(dir, { recursive: true });
+  const dir2 = team("init", "--feature", "Weekly Export!").match(/DIR=(.*)/)[1];
+  assert.equal(path.basename(dir2), "weekly-export");
+  fs.rmSync(dir2, { recursive: true });
+});
+
+const docs = dir => JSON.parse(fs.readFileSync(path.join(dir, "docs.js"), "utf8").replace(/^window\.TEAM_DOCS = /, "").replace(/;\s*$/, ""));
+const tricky = 'Plan <script>alert("x")</script> `code` back\\slash "quote" \u2028 \u2029 end\n- [ ] box\n';
+
+test("sync copies plan and audit byte for byte into docs.js", () => {
+  const dir = fresh();
+  assert.deepEqual(docs(dir), { plan: null, audit: null }); // init writes an empty docs.js
+  const plan = path.join(dir, "p.md"), audit = path.join(dir, "a.md");
+  fs.writeFileSync(plan, tricky);
+  fs.writeFileSync(audit, "# Audit\n\nline 2\n");
+  team("docs", "--dir", dir, "--plan", plan, "--audit", audit);
+  assert.equal(state(dir).audit, audit);
+  assert.equal(team("sync", "--dir", dir).trim(), "SYNCED plan=2 audit=3");
+  const raw = fs.readFileSync(path.join(dir, "docs.js"), "utf8");
+  assert.ok(!raw.includes("</script") && !raw.includes("\u2028") && !raw.includes("\u2029"), "escaped in the file");
+  const x = docs(dir);
+  assert.equal(x.plan.text, tricky);
+  assert.equal(x.plan.file, plan);
+  assert.equal(x.audit.text, "# Audit\n\nline 2\n");
+  assert.ok(x.plan.syncedAt);
+  fs.rmSync(dir, { recursive: true });
+});
+
+test("sync with nothing set writes nulls; with only a plan skips the audit", () => {
+  const dir = fresh();
+  assert.equal(team("sync", "--dir", dir).trim(), "SYNCED plan=- audit=-");
+  assert.deepEqual(docs(dir), { plan: null, audit: null });
+  const plan = path.join(dir, "p.md");
+  fs.writeFileSync(plan, "a\nb\n");
+  team("docs", "--dir", dir, "--plan", plan);
+  assert.equal(team("sync", "--dir", dir).trim(), "SYNCED plan=2 audit=-");
+  fs.rmSync(dir, { recursive: true });
+});
+
+test("sync with an unreadable file fails and leaves docs.js alone", () => {
+  const dir = fresh();
+  const plan = path.join(dir, "p.md");
+  fs.writeFileSync(plan, "hello\n");
+  team("docs", "--dir", dir, "--plan", plan);
+  team("sync", "--dir", dir);
+  const before = fs.readFileSync(path.join(dir, "docs.js"), "utf8");
+  fs.rmSync(plan);
+  fails(/cannot read .*p\.md/, "sync", "--dir", dir);
+  assert.equal(fs.readFileSync(path.join(dir, "docs.js"), "utf8"), before);
+  fs.rmSync(dir, { recursive: true });
+});
+
+test("note appends the audit line and syncs", () => {
+  const dir = fresh();
+  fails(/audit/, "note", "--dir", dir, "orch", "x");
+  const audit = path.join(dir, "a.md");
+  team("docs", "--dir", dir, "--audit", audit);
+  run(["note", "--dir", dir, "orch", "Chose", "SQLite"], "2026-12-17T10:05:00"); // no Z: local time
+  run(["note", "--dir", dir, "eng", "Done"], "2026-12-17T10:06:00");
+  assert.equal(fs.readFileSync(audit, "utf8"), "# Execution audit\n\n## Rules in force\n\n## Timeline\n\n## Pending\n\n## Handoff log\n\n## Notes\n- [2026-12-17 10:05] orch: Chose SQLite\n- [2026-12-17 10:06] eng: Done\n");
+  assert.equal(docs(dir).audit.text, fs.readFileSync(audit, "utf8"));
+  fails(/nobody/, "note", "--dir", dir, "nobody", "x");
+  fs.rmSync(dir, { recursive: true });
+});
+
+test("an old state without audit works with docs, sync and note", () => {
+  const dir = fresh();
+  const d = state(dir);
+  delete d.audit;
+  fs.writeFileSync(path.join(dir, "team.js"), "window.TEAM = " + JSON.stringify(d) + ";\n");
+  fs.rmSync(path.join(dir, "docs.js"), { force: true });
+  assert.equal(team("sync", "--dir", dir).trim(), "SYNCED plan=- audit=-");
+  fails(/audit/, "note", "--dir", dir, "orch", "x");
+  team("docs", "--dir", dir, "--audit", path.join(dir, "a.md"));
+  team("note", "--dir", dir, "orch", "x");
+  fs.rmSync(dir, { recursive: true });
+});
+
+test("init --audit stores the path; a 2000-line file syncs", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "team-test-"));
+  const aud = path.join(dir, "a.md");
+  fs.writeFileSync(aud, "# A\n");
+  team("init", "--feature", "F", "--audit", aud, "--dir", dir);
+  assert.equal(state(dir).audit, aud);
+  const big = path.join(dir, "big.md");
+  fs.writeFileSync(big, Array.from({ length: 2000 }, (_, i) => `- line ${i}`).join("\n") + "\n");
+  team("docs", "--dir", dir, "--plan", big);
+  assert.equal(team("sync", "--dir", dir).trim(), "SYNCED plan=2000 audit=1");
+  fs.rmSync(dir, { recursive: true });
+});
+
+test("a done mission frees its working owner; phase done ends every agent", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "team-test-"));
+  team("init", "--feature", "F", "--roles", "eng,rev", "--dir", dir);
+  team("mission", "--dir", dir, "m1", "--title", "A", "--owner", "eng");
+  team("mission", "--dir", dir, "m2", "--title", "B", "--owner", "eng");
+  team("agent", "--dir", dir, "eng", "--status", "working", "--mission", "m1");
+  team("mission", "--dir", dir, "m2", "--state", "done"); // not eng's current mission: eng keeps working
+  assert.equal(state(dir).agents.find(a => a.id === "eng").status, "working");
+  team("mission", "--dir", dir, "m1", "--state", "done");
+  const eng = state(dir).agents.find(a => a.id === "eng");
+  assert.equal(eng.status, "idle");
+  assert.equal(eng.mission, null);
+  team("agent", "--dir", dir, "rev", "--status", "working");
+  team("phase", "--dir", dir, "done");
+  const d = state(dir);
+  assert.ok(d.agents.every(a => a.status === "done" && a.mission === null && a.waitingOn === null));
+  fs.rmSync(dir, { recursive: true });
+});
+
+test("sync and open refresh a stale page copy", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "team-test-"));
+  team("init", "--feature", "F", "--dir", dir);
+  fs.writeFileSync(path.join(dir, "team-view.html"), "old page");
+  team("sync", "--dir", dir);
+  const asset = path.join(path.dirname(CLI), "..", "assets", "team-view.html");
+  assert.equal(fs.readFileSync(path.join(dir, "team-view.html"), "utf8"), fs.readFileSync(asset, "utf8"));
+  fs.rmSync(dir, { recursive: true });
+});
+
+test("docs --audit creates the audit skeleton; tick ticks one plan box and syncs", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "team-test-"));
+  const plan = path.join(dir, "p.md"), aud = path.join(dir, "p.audit.md");
+  fs.writeFileSync(plan, "# P\n- [ ] **Step 1:** Write tests\n- [ ] **Step 2:** Run tests\n- [ ] Run tests again\n");
+  team("init", "--feature", "F", "--dir", dir);
+  team("docs", "--dir", dir, "--plan", plan, "--audit", aud);
+  const a = fs.readFileSync(aud, "utf8");
+  for (const h of ["## Rules in force", "## Timeline", "## Pending", "## Handoff log"]) assert.ok(a.includes(h), h);
+  fs.writeFileSync(aud, "# kept\n");
+  team("docs", "--dir", dir, "--audit", aud); // existing audit is never overwritten
+  assert.equal(fs.readFileSync(aud, "utf8"), "# kept\n");
+  assert.notEqual(spawnSync("node", [CLI, "tick", "--dir", dir, "Run tests"]).status, 0); // two open boxes match
+  team("tick", "--dir", dir, "Step 1:");
+  team("tick", "--dir", dir, "--report-only", "Step 2:");
+  assert.equal(fs.readFileSync(plan, "utf8"), "# P\n- [x] **Step 1:** Write tests\n- [x] **Step 2:** Run tests *(report only)*\n- [ ] Run tests again\n");
+  assert.match(fs.readFileSync(path.join(dir, "docs.js"), "utf8"), /\[x\] \*\*Step 1/);
+  assert.notEqual(spawnSync("node", [CLI, "tick", "--dir", dir, "nope"]).status, 0);
+  fs.rmSync(dir, { recursive: true });
+});
+
+test("orch is working while any teammate is active, idle after unless on its own mission", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "team-test-"));
+  team("init", "--feature", "F", "--roles", "eng,qa", "--dir", dir);
+  const orch = () => state(dir).agents.find(a => a.id === "orch");
+  team("agent", "--dir", dir, "eng", "--status", "working");
+  assert.equal(orch().status, "working");
+  team("agent", "--dir", dir, "orch", "--status", "idle"); // can't go idle while eng works
+  assert.equal(orch().status, "working");
+  team("agent", "--dir", dir, "qa", "--status", "waiting", "--waiting-on", "eng");
+  team("agent", "--dir", dir, "eng", "--status", "idle");
+  assert.equal(orch().status, "working"); // qa still waiting
+  team("agent", "--dir", dir, "qa", "--status", "idle");
+  assert.equal(orch().status, "idle");
+  team("mission", "--dir", dir, "m1", "--title", "Final gates", "--owner", "orch");
+  team("agent", "--dir", dir, "orch", "--status", "working", "--mission", "m1");
+  team("log", "--dir", dir, "orch", "re-ran gates");
+  assert.equal(orch().status, "working"); // its own mission keeps it working
+  team("phase", "--dir", dir, "done");
+  assert.equal(orch().status, "done");
   fs.rmSync(dir, { recursive: true });
 });

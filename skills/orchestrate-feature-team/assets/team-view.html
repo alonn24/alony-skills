@@ -42,6 +42,7 @@
   .brand svg { flex:none; }
   .brand b { font-weight:700; font-size:16px; letter-spacing:0; white-space:nowrap; }
   .brand .feat { color:var(--band-mut); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .brand .phase { flex:none; white-space:nowrap; font-size:11px; font-weight:600; padding:2px 6px; color:var(--band-ink); background:var(--panel); box-shadow:0 0 0 2px var(--edge); }
   .brand .feat .num { color:var(--band-ink); }
   .tabs { display:flex; gap:6px; margin:0 auto; }
   .tab { background:none; border:0; color:var(--band-mut); padding:6px 12px; cursor:pointer; font-size:16px; }
@@ -185,6 +186,23 @@
   .lane .pct.late { color:var(--blocked-ink); font-weight:700; }
   .axis { display:grid; grid-template-columns:150px 1fr 96px; gap:14px; font-size:10px; color:var(--ink-3); margin-top:4px; }
   .axis div:nth-child(2) { display:flex; justify-content:space-between; }
+  .md { font-size:13px; line-height:1.55; overflow-wrap:anywhere; }
+  .md h1 { font-family:var(--px); font-size:16px; font-weight:700; margin:18px 0 8px; }
+  .md h2 { font-size:8px; letter-spacing:.12em; color:var(--ink-3); margin:18px 0 8px; text-transform:uppercase; }
+  .md h3, .md h4 { font-size:13px; margin:14px 0 4px; color:var(--ink); }
+  .md > :first-child { margin-top:0; }
+  .md p { margin:0 0 3px; }
+  .md .li { display:flex; gap:8px; padding:1px 0; }
+  .md .li > i { flex:none; font-style:normal; color:var(--ink-3); }
+  .md .box { flex:none; width:11px; height:11px; margin-top:3px; box-shadow:inset 0 0 0 2px var(--edge-lit); }
+  .md .box.on { background:var(--done); box-shadow:inset 0 0 0 2px var(--done); }
+  .md code { font:12px ui-monospace, SFMono-Regular, Menlo, monospace; background:var(--sunk); padding:0 4px; }
+  .md pre { margin:6px 0; padding:10px 12px; background:var(--sunk); box-shadow:0 0 0 2px var(--edge-dark); overflow-x:auto; }
+  .md pre code { background:none; padding:0; white-space:pre; }
+  .doc-meta { overflow-wrap:anywhere; color:var(--ink-3); font-size:12px; margin:0 0 14px; }
+  .doc-meta code { font:12px ui-monospace, SFMono-Regular, Menlo, monospace; color:var(--ink-2); }
+  .audit-body { max-height:420px; overflow:auto; background:var(--sunk); padding:12px 14px; }
+  .audit-body.md p, .audit-body .li { font-size:12.5px; }
   .rework { margin-top:22px; padding-top:16px; border-top:2px solid var(--line); }
   .rework li { padding:4px 0; font-size:13px; }
   .rework ul { margin:0; padding-left:18px; }
@@ -211,7 +229,9 @@
   @media (max-width: 640px) {
     .band-in { padding:10px 14px; gap:10px 12px; height:auto; flex-wrap:wrap; }
     .tabs { order:3; width:100%; margin:0; }
-    .tab { flex:1; }
+    .tab { flex:1; padding:6px 4px; font-size:8px; }
+    .tab .n { margin-left:3px; }
+    .audit-body { max-height:300px; }
     .fresh { margin-left:auto; }
     .floor { gap:30px; padding-top:22px; }
     .fresh { font-size:10px; gap:5px; }
@@ -235,6 +255,7 @@
       <button class="tab" role="tab" data-tab="office" id="tab-office" aria-controls="panel-office">Office</button>
       <button class="tab" role="tab" data-tab="kanban" id="tab-kanban" aria-controls="panel-kanban">Kanban<span class="n" id="n-kanban"></span></button>
       <button class="tab" role="tab" data-tab="timeline" id="tab-timeline" aria-controls="panel-timeline">Timeline</button>
+      <button class="tab" role="tab" data-tab="plan" id="tab-plan" aria-controls="panel-plan">Plan</button>
     </nav>
     <div class="fresh" id="fresh" role="status"></div>
   </div>
@@ -250,7 +271,8 @@
     </div>
   </section>
   <section role="tabpanel" id="panel-kanban" aria-labelledby="tab-kanban" hidden><div class="board" id="board"></div></section>
-  <section role="tabpanel" id="panel-timeline" aria-labelledby="tab-timeline" hidden><div class="panel" id="timeline"></div></section>
+  <section role="tabpanel" id="panel-timeline" aria-labelledby="tab-timeline" hidden><div class="panel" id="timeline-doc"></div></section>
+  <section role="tabpanel" id="panel-plan" aria-labelledby="tab-plan" hidden><div class="panel" id="plan-doc"></div></section>
 </main>
 <p class="note" id="note"></p>
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
@@ -262,6 +284,7 @@ function sampleTeam(now) {
   const t0 = now - 128 * 60000, M = m => new Date(t0 + m * 60000).toISOString();
   return {
     version: 1,
+    phase: "building", session: 1, drifts: [],
     feature: "Parents dashboard: weekly PDF export",
     plan: "plans/weekly-export.md",
     startedAt: M(0),
@@ -271,6 +294,12 @@ function sampleTeam(now) {
         history:[["working",M(0),M(30)],["idle",M(30),M(58)],["working",M(58),M(64)],["idle",M(64),M(118)],["working",M(118),null]],
         log:[[M(0),"Read the plan, created the audit file"],[M(5),"Dispatched engineer: export endpoint"],[M(6),"Dispatched designer: PDF layout"],
              [M(58),"Sent commit a1f3c to QA"],[M(118),"Received QA report #2"],[M(122),"Sent engineer a bidi font hint"]] },
+      { id:"prod", role:"Product", model:"Opus 5.5", effort:"high", tokens:74000, status:"done", since:M(4), waitingOn:null, mission:null, queue:[],
+        history:[["working",M(0),M(4)],["done",M(4),null]],
+        log:[[M(0),"Wrote the plan: scope and no-scope, team proposal"]] },
+      { id:"stk", role:"Stakeholder", model:"Opus 5.5", effort:"medium", tokens:31000, status:"done", since:M(3), waitingOn:null, mission:null, queue:[],
+        history:[["working",M(0),M(3)],["done",M(3),null]],
+        log:[[M(0),"Confirmed the value: parents get a weekly report without logging in"]] },
       { id:"des", role:"Designer", model:"Sonnet 5.5", effort:"medium", tokens:96000, status:"done", since:M(44), waitingOn:null, mission:null, queue:[],
         history:[["working",M(6),M(26)],["idle",M(26),M(34)],["working",M(34),M(44)],["done",M(44),null]],
         log:[[M(6),"Started the PDF layout"],[M(34),"Answered engineer: A4, 16mm margins"],[M(44),"Delivered layout and screenshots"]] },
@@ -328,6 +357,8 @@ const LOOK = {
   rev:  { shirt:"#8b6b3d", hair:"#a3a8b0", skin:"#e9b994", acc:"glasses" },
   dba:  { shirt:"#6b4fa0", hair:"#5a3a22", skin:"#d9a27c", acc:"" },
   ops:  { shirt:"#d0702a", hair:"#222222", skin:"#b57a55", acc:"headset" },
+  prod: { shirt:"#7fa832", hair:"#2a1a12", skin:"#e8b896", acc:"bun" },
+  stk:  { shirt:"#3a3f55", hair:"#c9ccd6", skin:"#d9a27c", acc:"tie" },
 };
 const FALLBACK_LOOKS = ["#6a7a8c", "#9a5bd6", "#c26a2f"];
 function lookFor(id, i) { return LOOK[id] || { shirt: FALLBACK_LOOKS[i % 3], hair:"#3a3030", skin:"#e2b08c", acc:"" }; }
@@ -340,9 +371,11 @@ function figure(look, status, px = 3, headOnly = false) {
   // hair + face
   s += R(6,1,8,2,hair) + R(5,2,1,3,hair) + R(14,2,1,3,hair) + R(6,3,8,5,skin);
   if (acc === "long") s += R(5,3,1,6,hair) + R(14,3,1,6,hair) + R(6,3,3,1,hair);
+  if (acc === "bun") s += R(8,0,4,1,hair);
   if (acc === "beanie") s += R(5,0,10,3,"#33475b") + R(5,3,10,1,"#26384a");
   if (acc === "cap") s += R(5,0,10,3,"#0d5f5c") + R(5,3,10,1,"#0a4a48");
   if (acc === "headset") s += R(6,0,8,1,"#2a2a35") + R(5,1,1,2,"#2a2a35") + R(14,1,1,2,"#2a2a35") + R(4,4,2,2,"#2a2a35") + R(14,4,2,2,"#2a2a35") + R(5,6,1,1,"#2a2a35") + R(6,7,2,1,"#2a2a35");
+  if (acc === "tie" && !headOnly) s += R(9,9,2,1,"#f4f4fa") + R(9,10,2,3,"#c0392b");
   const lookAway = status === "waiting" ? 1 : 0;
   if (acc === "glasses") s += R(7,4,3,3,"#4a3a2c") + R(11,4,3,3,"#4a3a2c") + R(10,5,1,1,"#4a3a2c") + R(8,5,1,1,"#e8eef6") + R(12,5,1,1,"#e8eef6");
   if (status === "idle") s += R(8,5,2,1,dark) + R(11,5,2,1,dark);
@@ -382,11 +415,12 @@ const chip = st => `<span class="chip ${st}">${st === "working" ? `<span class="
 const LATE = 10; // minutes waiting before it counts as a problem
 
 /* ---------- State ---------- */
+const TABS = ["office", "kanban", "timeline", "plan"];
 const params = new URLSearchParams(location.search);
 // The state file is a script (window.TEAM = {...}) so it loads from disk with no server. Relative paths only: it runs as code.
 const SRC = /^[\w./-]+\.js$/.test(params.get("src") || "") && !params.get("src").includes("..") ? params.get("src") : "team.js";
 let data = null, lastText = null, mode = "sample", fails = 0, lastChange = Date.now();
-let tab = ["office", "kanban", "timeline"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "office", selected = null, msgScope = "agent", changed = new Set();
+let tab = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "office", selected = null, msgScope = "agent", changed = new Set();
 
 const agent = id => data.agents.find(a => a.id === id);
 const mission = id => data.missions.find(m => m.id === id);
@@ -407,6 +441,60 @@ function bottleneck() {
   return id && v.minutes >= LATE ? { id, ...v } : null;
 }
 
+/* ---------- Docs: plan and audit markdown, copied into docs.js by `team.mjs sync` ---------- */
+const DOCS_SRC = SRC.replace(/[^/]*$/, "docs.js");
+let docs = null, docsKey = null, docsLive = false;
+// Light markdown. Every line is HTML-escaped first, so file text can never become markup.
+function inline(t) {
+  return t.split("`").map((p, i) => i % 2 ? `<code>${p}</code>` : p.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")).join("");
+}
+function md(text) {
+  let out = "", code = null;
+  for (const raw of String(text).split("\n")) {
+    if (/^\s*```/.test(raw)) { if (code === null) code = []; else { out += `<pre><code>${esc(code.join("\n"))}</code></pre>`; code = null; } continue; }
+    if (code) { code.push(raw); continue; }
+    const line = esc(raw.replace(/\r$/, "")); let m;
+    if (!line.trim()) continue;
+    if ((m = /^(#{1,4})\s+(.*)$/.exec(line))) { const n = Math.min(m[1].length, 4); out += `<h${n}>${inline(m[2])}</h${n}>`; }
+    else if ((m = /^(\s*)[-*]\s+\[([ xX])\]\s+(.*)$/.exec(line))) out += `<div class="li" style="padding-left:${m[1].length * 6}px"><span class="box${m[2] === " " ? "" : " on"}"></span><span>${inline(m[3])}</span></div>`;
+    else if ((m = /^(\s*)[-*]\s+(.*)$/.exec(line))) out += `<div class="li" style="padding-left:${m[1].length * 6}px"><i>•</i><span>${inline(m[2])}</span></div>`;
+    else out += `<p>${inline(line)}</p>`;
+  }
+  if (code) out += `<pre><code>${esc(code.join("\n"))}</code></pre>`; // unclosed fence
+  return out;
+}
+function docBlock(d, emptyMsg, cls = "", attrs = "") {
+  if (!d || typeof d.text !== "string") return `<p class="empty">${emptyMsg}</p>`;
+  return `<p class="doc-meta"><code>${esc(d.file)}</code> · synced <span class="num">${d.syncedAt ? clock(d.syncedAt) : "?"}</span></p><div class="md${cls}" ${attrs}>${md(d.text)}</div>`;
+}
+const curDocs = () => docsLive ? docs : mode === "sample" ? SAMPLE_DOCS : null;
+const SAMPLE_DOCS = (now => ({
+  plan: { file: "plans/weekly-export.md", syncedAt: new Date(now - 125 * 60000).toISOString(), text:
+`# Weekly PDF export
+
+## Scope
+- A weekly summary a parent can download as one A4 PDF
+- Hebrew and English text, right-to-left aware
+
+## No-scope
+- Emailing the PDF
+- Per-subject breakdowns
+
+## Tasks
+- [x] Plan and audit file
+- [x] PDF page layout (designer)
+- [ ] Weekly export endpoint (engineer)
+- [ ] QA: empty week, Hebrew text, mobile
+
+Run the export with \`GET /export?week=2026-W50\`.` },
+  audit: { file: "plans/weekly-export.audit.md", syncedAt: new Date(now - 4 * 60000).toISOString(), text:
+`# Audit log
+- [2026-12-16 11:12] orch: QA bounce #1, an empty week crashes; sent back to engineer
+- [2026-12-16 11:26] orch: Commit 7be20 guards the empty week, QA re-testing
+- [2026-12-16 11:51] orch: QA bounce #2, Hebrew text reversed in the PDF
+- [2026-12-16 11:53] prod: drift accepted, bidi-aware font shaping stays inside the export scope` },
+}))(Date.now());
+
 /* ---------- Render ---------- */
 function render() {
   if (!data) return;
@@ -416,7 +504,7 @@ function render() {
 
   document.title = `Team office · ${data.feature}`;
   document.getElementById("brand").innerHTML =
-    `${figure(LOOK.orch, "idle", 2, true)}<b>Team office</b><span class="feat">${esc(data.feature)} · started <span class="num">${clock(data.startedAt)}</span>, running <span class="num">${dur(mins(data.startedAt))}</span>${(() => { const n = data.agents.reduce((s, a) => s + (a.tokens || 0), 0); return n ? ` · <span class="num">${tok(n)}</span> tokens` : ""; })()}</span>`;
+    `${figure(LOOK.orch, "idle", 2, true)}<b>Team office</b>${data.phase ? `<span class="phase">Phase: ${esc(data.phase)} · drifts: <span class="num">${(data.drifts || []).length}</span></span>` : ""}<span class="feat">${esc(data.feature)} · started <span class="num">${clock(data.startedAt)}</span>${(() => { const n = data.agents.reduce((s, a) => s + (a.tokens || 0), 0); return n ? ` · <span class="num">${tok(n)}</span> tokens` : ""; })()}</span>`;
   renderFresh();
   document.getElementById("n-kanban").textContent = data.missions.filter(m => m.state !== "done").length;
 
@@ -431,13 +519,14 @@ function render() {
   // Only touch the alert when its text changes, so screen readers announce it once, not on every clock tick.
   if (strip.dataset.html !== html) { strip.innerHTML = html; strip.dataset.html = html; }
 
-  for (const t of ["office", "kanban", "timeline"]) {
+  for (const t of TABS) {
     document.getElementById("tab-" + t).setAttribute("aria-selected", t === tab);
     document.getElementById("panel-" + t).hidden = t !== tab;
   }
   if (tab === "office") { renderOffice(bn); renderRail(); }
   if (tab === "kanban") renderKanban(bn);
   if (tab === "timeline") renderTimeline();
+  if (tab === "plan") renderPlan();
 
   document.getElementById("note").innerHTML = mode === "sample"
     ? `Showing built-in sample data. To watch a run, start one with <code>node scripts/team.mjs init</code> and open the link it prints.`
@@ -567,10 +656,21 @@ function renderTimeline() {
   }).join("");
   const ticks = [0, .25, .5, .75, 1].map(f => `<span>${clock(new Date(t0 + span * f).toISOString())}</span>`).join("");
   const re = data.missions.filter(m => m.bounces).sort((x, y) => y.bounces - x.bounces);
-  document.getElementById("timeline").innerHTML = `<h2>Where the time went, per teammate</h2>${lanes}
+  const old = document.getElementById("audit"), keep = old ? { top: old.scrollTop, end: old.scrollTop + old.clientHeight >= old.scrollHeight - 4 } : null;
+  document.getElementById("timeline-doc").innerHTML = `<h2>Where the time went, per teammate</h2>${lanes}
     <div class="axis"><div></div><div>${ticks}</div><div></div></div>
     <div class="legend">${STATES.map(s => `<span><i style="background:var(--${s})"></i>${LABEL[s]}</span>`).join("")}</div>
-    <div class="rework"><h2>Rework loops</h2>${re.length ? `<ul>${re.map(m => `<li><b>${esc(m.title)}</b>: ${m.bounces} QA bounce${m.bounces > 1 ? "s" : ""} (${esc(roleOf(m.owner))})</li>`).join("")}</ul>` : `<p class="empty">No mission has bounced back from QA.</p>`}</div>`;
+    <div class="rework"><h2>Rework loops</h2>${re.length ? `<ul>${re.map(m => `<li><b>${esc(m.title)}</b>: ${m.bounces} QA bounce${m.bounces > 1 ? "s" : ""} (${esc(roleOf(m.owner))})</li>`).join("")}</ul>` : `<p class="empty">No mission has bounced back from QA.</p>`}</div>
+    <div class="rework"><h2>Audit log</h2>${docBlock(curDocs()?.audit, "No audit log synced yet. Run <code>T sync</code>.", " audit-body", 'id="audit" tabindex="0"')}</div>`;
+  const box = document.getElementById("audit"); // newest note is last: follow it unless the reader scrolled up
+  if (box) box.scrollTop = !keep || keep.end ? box.scrollHeight : keep.top;
+}
+let planKey = null;
+function renderPlan() {
+  const key = JSON.stringify(curDocs()?.plan ?? null);
+  if (key === planKey) return; // unchanged: leave the DOM and its scroll position alone
+  planKey = key;
+  document.getElementById("plan-doc").innerHTML = docBlock(curDocs()?.plan, "No plan synced yet. Run <code>T sync</code>.");
 }
 
 /* ---------- Events ---------- */
@@ -585,10 +685,10 @@ document.addEventListener("click", e => {
 });
 document.querySelector(".tabs").addEventListener("keydown", e => {
   if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
-  const ts = ["office", "kanban", "timeline"], i = ts.indexOf(tab);
-  tab = ts[(i + (e.key === "ArrowRight" ? 1 : 2)) % 3]; render(); document.getElementById("tab-" + tab).focus();
+  const ts = TABS, i = ts.indexOf(tab);
+  tab = ts[(i + (e.key === "ArrowRight" ? 1 : ts.length - 1)) % ts.length]; render(); document.getElementById("tab-" + tab).focus();
 });
-addEventListener("hashchange", () => { const h = location.hash.slice(1); if (["office", "kanban", "timeline"].includes(h) && h !== tab) { tab = h; render(); } });
+addEventListener("hashchange", () => { const h = location.hash.slice(1); if (TABS.includes(h) && h !== tab) { tab = h; render(); } });
 new ResizeObserver(() => requestAnimationFrame(drawWires)).observe(document.getElementById("floor"));
 
 /* ---------- Live updates: poll the JSON, re-render only when it changed ---------- */
@@ -668,7 +768,23 @@ function poll() {
 // Sample data only when there's no file to watch; a named ?src must never be masked by fake data.
 if (!params.has("src")) { data = sampleTeam(Date.now()); render(); setTimeout(() => mode === "sample" && toast("First try", "Designer: PDF page layout, no QA bounces"), 1200); }
 else showStatus("loading");
+function pollDocs() {
+  window.TEAM_DOCS = undefined;
+  const s = document.createElement("script");
+  s.src = DOCS_SRC + "?t=" + Date.now();
+  s.onload = () => {
+    s.remove();
+    const next = window.TEAM_DOCS;
+    if (!next || typeof next !== "object") return; // caught mid-write: keep what we have
+    docsLive = true;
+    const key = JSON.stringify(next);
+    if (key !== docsKey) { docsKey = key; docs = next; if (data) render(); }
+  };
+  s.onerror = () => s.remove(); // no docs.js (older run): stay silent
+  document.head.appendChild(s);
+}
 poll(); setInterval(poll, 2000);
+pollDocs(); setInterval(pollDocs, 2000);
 setInterval(() => { if (data) { changed.clear(); render(); } }, 30000); // keep "for 12m" counters moving
 </script>
 </body>
