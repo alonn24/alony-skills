@@ -91,7 +91,7 @@ node scripts/team.mjs msg --dir <DIR> orch eng "Build the export endpoint"
 node scripts/team.mjs help    # every command and option
 ```
 
-Tests: `node --test scripts/team.test.mjs`.
+Tests: `node --test scripts/team.test.mjs`. `scripts/verify.sh` at the repo root runs every test, checks the example JSON and that every command the docs name exists; it runs on each PR.
 
 ### State file
 
