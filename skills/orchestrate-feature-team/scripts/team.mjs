@@ -2,6 +2,7 @@
 // Team office state CLI: the only writer of team.js. No dependencies.
 // Run `node team.mjs help` for the commands.
 import fs from "node:fs";
+import { createHash } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
@@ -21,9 +22,9 @@ const HELP = `Team office: node team.mjs <command> [args]
       Roles: ids from the template (prod stk eng rev des qa dba ops); id:Name adds a custom one. orch is always in.
   phase --dir <dir> <phase> [--plan <file>]
       phase: ${PHASES.join(" ")}. Logs "phase: <phase>" on orch.
-  session --dir <dir>                    New session: every agent but orch must compact. Prints COMPACT=<ids|none>.
+  session --dir <dir>                    New session: every agent that ever ran must compact. Prints COMPACT=<ids|none>.
   roster --dir <dir>                     Markdown table of id, role, model, effort.
-  next --dir <dir>                       Missions ready to start: "<missionId> <owner>" per line, or none.
+  next --dir <dir>                       Missions ready to start, the first per owner: "<missionId> <owner>" per line, or none.
   drift --dir <dir> <missionId> --verdict ${VERDICTS.join("|")} <text...>
       Log a deviation from the plan and what Product decided.
   open --dir <dir>                       Open the page in the default browser.
@@ -95,8 +96,11 @@ function newAgent(id, role) {
 function init(flags) {
   allow(flags, ["plan", "feature", "roles", "dir"]);
   if (!flags.plan && !flags.feature) fail("init needs --plan or --feature");
-  const name = flags.plan ? path.basename(flags.plan).replace(/\.[^.]+$/, "")
-    : flags.feature.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "feature";
+  let name = flags.plan ? path.basename(flags.plan).replace(/\.[^.]+$/, "")
+    : flags.feature.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  // a non-ASCII-only feature slugs to nothing: keep folders apart with a short hash
+  if (!name && !flags.plan && /[^\x00-\x7f]/.test(flags.feature)) name = "feature-" + createHash("sha1").update(flags.feature).digest("hex").slice(0, 6);
+  if (!name || name === "." || name === "..") fail("init can't make a folder name from that --plan or --feature; pass --dir");
   const dir = path.resolve(flags.dir || path.join(os.tmpdir(), "team-office", name));
   fs.mkdirSync(dir, { recursive: true });
   fs.copyFileSync(path.join(ASSETS, "team-view.html"), path.join(dir, "team-view.html")); // always the current page
@@ -201,7 +205,7 @@ export function run(argv, now = new Date().toISOString()) {
         d.missions.push(m);
       }
       if ("depends" in flags) {
-        const deps = flags.depends === "none" ? [] : flags.depends.split(",").map(s => s.trim()).filter(Boolean);
+        const deps = flags.depends === "none" ? [] : [...new Set(flags.depends.split(",").map(s => s.trim()).filter(Boolean))];
         for (const dep of deps) {
           if (dep === id) fail(`mission "${id}" can't depend on itself`);
           if (!missionOf(d, dep)) fail(`no mission "${dep}" in --depends`);
@@ -251,7 +255,8 @@ export function run(argv, now = new Date().toISOString()) {
     case "session": {
       allow(flags, ["dir"]);
       d.session += 1;
-      for (const a of d.agents) if (a.id !== "orch") a.compact = true;
+      // only agents that ever ran hold a chat to compact
+      for (const a of d.agents) if (a.id !== "orch" && a.history.some(h => h[0] !== "idle")) a.compact = true;
       writeState(dir, d, now);
       console.log(`COMPACT=${d.agents.filter(a => a.compact).map(a => a.id).join(",") || "none"}`);
       return;
@@ -264,10 +269,14 @@ export function run(argv, now = new Date().toISOString()) {
     }
     case "next": {
       allow(flags, ["dir"]);
-      const ready = d.missions.filter(m => m.state === "queued"
-        && (m.dependsOn ?? []).every(x => missionOf(d, x)?.state === "done")
-        && agentOf(d, m.owner).status !== "working");
-      console.log(ready.map(m => `${m.id} ${m.owner}`).join("\n") || "none");
+      const taken = new Set(), ready = [];
+      for (const m of d.missions) {
+        const owner = d.agents.find(a => a.id === m.owner); // owner may have been removed
+        if (m.state !== "queued" || !owner || owner.status === "working" || taken.has(owner.id)) continue;
+        if (!(m.dependsOn ?? []).every(x => missionOf(d, x)?.state === "done")) continue;
+        taken.add(owner.id); ready.push(`${m.id} ${m.owner}`); // one mission per owner: the first ready one
+      }
+      console.log(ready.join("\n") || "none");
       return;
     }
     case "drift": {
