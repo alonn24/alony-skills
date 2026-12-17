@@ -33,7 +33,7 @@ Only if the user asked in pre-flight. One worktree; each engineer owns disjoint 
 
 ## Drift
 
-Send the deviation to Product (SendMessage). Product accepts, rejects or updates the plan, and may consult Stakeholder. If no mission matches, log it against the nearest one. Record it with `T note` (the verdict and why) and `T drift --dir <DIR> m1 --verdict accepted|rejected|updated|escalated "<text>"`. On `rejected` the owner reworks: `T mission --dir <DIR> <id> --state working --bounce`. Small drifts are allowed and need no user question. Only critical ones go to the user (verdict `escalated`). Changes found later go back to Product.
+Send the deviation to Product (SendMessage) and set `prod` `working` while it judges (`T agent --dir <DIR> prod --status working`; back to `idle` with `--add-tokens <n>` when it answers). Product accepts, rejects or updates the plan, and may consult Stakeholder. If no mission matches, log it against the nearest one. Record it with `T note` (the verdict and why) and `T drift --dir <DIR> m1 --verdict accepted|rejected|updated|escalated "<text>"`. On `rejected` the owner reworks: `T mission --dir <DIR> <id> --state working --bounce`. Small drifts are allowed and need no user question. Only critical ones go to the user (verdict `escalated`). Changes found later go back to Product.
 
 ## New session
 

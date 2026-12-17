@@ -2,24 +2,28 @@
 
 Only Product (`prod`) and Stakeholder (`stk`) are active. Every other teammate stays idle: neither waiting nor blocked.
 
+## Start
+
+Register the audit now, so planning is recorded like building: `T docs --dir <DIR> --audit <DIR>/audit.md` (absolute path; it is created with its sections). It stays the audit for the whole run.
+
 ## Brief Product
 
-Send: the user's input, issue/task links, and these instructions: use `superpowers:brainstorming`, then `superpowers:writing-plans`; commit the plan by explicit path (no push); put **Scope** and **No-scope** sections in the plan; propose the build team (designer, DBA, DevOps, QA, engineers) with a reason per role and per skipped role; if parallel engineers were requested, split the plan into isolated sections with dependencies. Mark them `working` with `T agent --dir <DIR> prod --status working` and log the brief with `T msg --dir <DIR> orch prod "<brief>"`.
+Send: the user's input, issue/task links, and these instructions: use `superpowers:brainstorming`, then `superpowers:writing-plans`; commit the plan by explicit path (no push); put **Scope** and **No-scope** sections in the plan; propose the build team (designer, DBA, DevOps, QA, engineers) with a reason per role and per skipped role; if parallel engineers were requested, split the plan into isolated sections with dependencies. Report format, for Product and Stakeholder alike: questions or decisions, the plan commit (SHA, path), what was not checked, flags for the user. Mark `prod` `working` with `T agent --dir <DIR> prod --status working` and log the brief with `T msg --dir <DIR> orch prod "<brief>"`. Brief Stakeholder (`stk`) the same way: the user's input, the plan path once it exists, and "keep asking until the value of the feature is clear". Spawn both fresh; afterwards resume them with SendMessage.
 
 If the user supplied a plan, give it to Product as-is. Product challenges it only if something really stands out.
 
 ## Relay questions
 
-Product and Stakeholder return their questions to you as text. Ask the user (2-4 concrete options, a recommendation first) and pass the answers back with SendMessage. Stakeholder's questions focus on the value of the feature: it keeps asking until it is clear the feature has value and what that value is. Technical choices you may rule on yourself and log.
+Product and Stakeholder return their questions to you as text. After every return, for whoever returned (`prod` or `stk`): `T msg --dir <DIR> prod orch "<one-line report>"`, `T log --dir <DIR> prod "<what it did>"`, `T agent --dir <DIR> prod --status idle --add-tokens <n>` (tokens as reported; leave the flag out when none, never estimate), and `T note --dir <DIR> orch "<Asked / Came back / decision>"`. Ask the user (2-4 concrete options, a recommendation first) and pass the answers back with SendMessage, log them with `T msg`, and set that teammate `working` again. Stakeholder's questions focus on the value of the feature: it keeps asking until it is clear the feature has value and what that value is. Technical choices you may rule on yourself and log.
 
 ## Checkpoint
 
-When the plan is written and committed by Product (explicit path, no push): set `prod` and `stk` idle with `T agent --dir <DIR> prod --status idle` (and `stk`), then `T phase --dir <DIR> checkpoint --plan <plan file>` and `T sync --dir <DIR>`. Give the user the plan path, the proposed team and a summary of scope and no-scope. Wait for approval unless they already said to go ahead. Role changes are the user's call at any time ("add a security reviewer", "two engineers").
+When the plan is written and committed by Product (explicit path, no push): verify the report yourself: `git log` and `git show --stat <sha>` for the commit, Scope and No-scope sections present, a reason for every proposed and skipped role; record it with `T note`. Set `prod` and `stk` idle (with `--add-tokens <n>` when reported), then `T phase --dir <DIR> checkpoint --plan <plan file>` and `T sync --dir <DIR>`. Give the user the plan path, the proposed team and a summary of scope and no-scope. Wait for approval unless they already said to go ahead. Role changes are the user's call at any time ("add a security reviewer", "two engineers").
 
 ## On approval
 
 1. `T phase --dir <DIR> building`.
-2. Register the plan and its audit, `<plan>.audit.md` next to the plan: `T docs --dir <DIR> --plan <plan file> --audit <audit file>` (absolute paths). It creates the audit with its sections (rules in force, timeline, pending, handoff log, notes) when missing. Then `T sync --dir <DIR>` and tell the user where the audit is.
+2. Register the plan: `T docs --dir <DIR> --plan <plan file>` (absolute path); the audit from Start stays, with the planning notes in it. Then `T sync --dir <DIR>` and tell the user where the audit is.
 3. Progress is the plan's own step boxes. Tick one only for work you saw evidence for: `T tick --dir <DIR> "<unique text of the step>"`; add `--report-only` when you could not check it yourself.
 4. Add the plan's team: `T add-agent --dir <DIR> eng --role Engineer`, and so on, with `--model` and `--effort` as agreed.
 5. One mission per plan task, with dependencies: `T mission --dir <DIR> m2 --title "..." --owner eng --depends m1`. Queue them: `T agent --dir <DIR> eng --queue m1`.
