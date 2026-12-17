@@ -53,7 +53,7 @@ No server is needed. `team.js` is plain JSON behind one prefix, `window.TEAM = {
 
 **Office**: each teammate at a desk with their current mission, arrows for who is waiting on whom, and a red banner naming the bottleneck. It is drawn as a dark pixel-art game HUD, and achievement toasts pop up when a mission lands first try, a teammate finishes, or a bottleneck clears. Click a desk for its mission log and messages. This is the screenshot at the top.
 
-Each desk also shows the teammate's model, thinking effort and tokens used so far; the header shows the run's total tokens.
+Each desk also shows the teammate's model, thinking effort and tokens used so far; the header shows the run's start time and total tokens. The orchestrator's desk is set working by the script whenever any teammate is working, waiting or blocked, and idle when none is (unless it has a mission of its own).
 
 **Kanban**: every mission by state (queued, in progress, waiting, blocked, done), with owner, time in state and rework bounces.
 

@@ -504,7 +504,7 @@ function render() {
 
   document.title = `Team office · ${data.feature}`;
   document.getElementById("brand").innerHTML =
-    `${figure(LOOK.orch, "idle", 2, true)}<b>Team office</b>${data.phase ? `<span class="phase">Phase: ${esc(data.phase)} · drifts: <span class="num">${(data.drifts || []).length}</span></span>` : ""}<span class="feat">${esc(data.feature)} · started <span class="num">${clock(data.startedAt)}</span>, running <span class="num">${dur(mins(data.startedAt))}</span>${(() => { const n = data.agents.reduce((s, a) => s + (a.tokens || 0), 0); return n ? ` · <span class="num">${tok(n)}</span> tokens` : ""; })()}</span>`;
+    `${figure(LOOK.orch, "idle", 2, true)}<b>Team office</b>${data.phase ? `<span class="phase">Phase: ${esc(data.phase)} · drifts: <span class="num">${(data.drifts || []).length}</span></span>` : ""}<span class="feat">${esc(data.feature)} · started <span class="num">${clock(data.startedAt)}</span>${(() => { const n = data.agents.reduce((s, a) => s + (a.tokens || 0), 0); return n ? ` · <span class="num">${tok(n)}</span> tokens` : ""; })()}</span>`;
   renderFresh();
   document.getElementById("n-kanban").textContent = data.missions.filter(m => m.state !== "done").length;
 

@@ -35,7 +35,7 @@ The team is Product's proposal in the plan, approved at the checkpoint. The user
 | New session | `T session --dir <DIR>`, then `T agent --dir <DIR> <id> --compacted` per agent |
 | Teammate finished for the run | `T agent --dir <DIR> des --status done --mission none` |
 | Team changes | `T add-agent --dir <DIR> sec --role "Security reviewer"` or `T remove-agent --dir <DIR> des` |
-| Your own work | `T agent --dir <DIR> orch --status working` and `T log --dir <DIR> orch "<line>"` |
+| Your own work | Automatic while any teammate is working, waiting or blocked. With nobody else active, give yourself a mission: `T mission --dir <DIR> m9 --title "Final gates" --owner orch` + `T agent --dir <DIR> orch --status working --mission m9`; `T log --dir <DIR> orch "<line>"` |
 | Register the plan and audit files | `T docs --dir <DIR> --plan <file> --audit <file>` (absolute paths; a missing audit is created with its sections) |
 | Copy plan and audit into the page | `T sync --dir <DIR>` (also refreshes the page copy; prints `SYNCED plan=<n\|-> audit=<n\|->`) |
 | Tick a plan step | `T tick --dir <DIR> [--report-only] "<unique step text>"` (fails unless exactly one open box matches; then syncs) |

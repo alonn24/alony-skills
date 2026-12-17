@@ -36,6 +36,7 @@ const HELP = `Team office: node team.mjs <command> [args]
   open --dir <dir>                       Open the page in the default browser.
   add-agent --dir <dir> <id> --role <name> [--model <m>] [--effort <e>]
   remove-agent --dir <dir> <id>
+  orch is set working while any other agent is working, waiting or blocked, and idle after (unless it has a mission).
   agent --dir <dir> <id> [--status <s>] [--mission <id|none>] [--waiting-on <id|none>]
         [--queue <id,id|none>] [--model <m>] [--effort <e>] [--add-tokens <n>] [--compacted]
       status: ${AGENT_STATES.join(" ")}
@@ -384,6 +385,13 @@ export function run(argv, now = new Date().toISOString()) {
       return;
     }
     default: fail(`unknown command "${cmd}". Run: node team.mjs help`);
+  }
+  // The orchestrator is active while anyone else is; then idle, unless it works its own mission.
+  const orch = d.agents.find(a => a.id === "orch");
+  const busy = d.agents.some(a => a !== orch && ["working", "waiting", "blocked"].includes(a.status));
+  if (orch && orch.status !== "done") {
+    if (busy) setStatus(orch, "working", now);
+    else if (orch.status === "working" && !orch.mission) setStatus(orch, "idle", now);
   }
   writeState(dir, d, now);
 }

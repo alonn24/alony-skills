@@ -359,3 +359,25 @@ test("docs --audit creates the audit skeleton; tick ticks one plan box and syncs
   assert.notEqual(spawnSync("node", [CLI, "tick", "--dir", dir, "nope"]).status, 0);
   fs.rmSync(dir, { recursive: true });
 });
+
+test("orch is working while any teammate is active, idle after unless on its own mission", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "team-test-"));
+  team("init", "--feature", "F", "--roles", "eng,qa", "--dir", dir);
+  const orch = () => state(dir).agents.find(a => a.id === "orch");
+  team("agent", "--dir", dir, "eng", "--status", "working");
+  assert.equal(orch().status, "working");
+  team("agent", "--dir", dir, "orch", "--status", "idle"); // can't go idle while eng works
+  assert.equal(orch().status, "working");
+  team("agent", "--dir", dir, "qa", "--status", "waiting", "--waiting-on", "eng");
+  team("agent", "--dir", dir, "eng", "--status", "idle");
+  assert.equal(orch().status, "working"); // qa still waiting
+  team("agent", "--dir", dir, "qa", "--status", "idle");
+  assert.equal(orch().status, "idle");
+  team("mission", "--dir", dir, "m1", "--title", "Final gates", "--owner", "orch");
+  team("agent", "--dir", dir, "orch", "--status", "working", "--mission", "m1");
+  team("log", "--dir", dir, "orch", "re-ran gates");
+  assert.equal(orch().status, "working"); // its own mission keeps it working
+  team("phase", "--dir", dir, "done");
+  assert.equal(orch().status, "done");
+  fs.rmSync(dir, { recursive: true });
+});
