@@ -1,6 +1,6 @@
 # Team office
 
-A live page of the run (no server; it reloads `team.js` every 2 seconds). `T` is `node <skill>/scripts/team.mjs`; it validates input and writes atomically. Never write or read `team.js`, the HTML or the JSON yourself: read state only through `T show`, `T roster`, `T next`. If a command fails, read its error and fix the call; don't edit the file instead.
+A live page of the run (no server; it reloads `team.js` every 2 seconds). `T <command>` is notation for `node <skill>/scripts/team.mjs <command>`, not a shell variable. Shell state does not persist between Bash calls: write the full command each time, or start each call with the function `T(){ node <skill>/scripts/team.mjs "$@"; }` (a function, never `$T`). The script validates input and writes atomically. Never write or read `team.js`, the HTML or the JSON yourself: read state only through `T show`, `T roster`, `T next`. If a command fails, read its error and fix the call; don't edit the file instead.
 
 `T init` copies the page and a fresh `team.js` to a temp folder, never the repo, and prints `DIR=` and `LINK=`. Pass DIR as `--dir` to every later call. Record DIR and LINK in the audit.
 

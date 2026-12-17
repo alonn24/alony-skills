@@ -1,6 +1,6 @@
 # Pre-flight
 
-`T` is `node <skill>/scripts/team.mjs`. Spawn nothing yet.
+Spawn nothing yet. (`T` is explained in `team-office.md`.)
 
 1. Infer what you can from the user's input: the feature, issue or task links, a plan file. Ask only for what is missing.
 2. `T init --feature "<name>" [--plan <file>] --roles prod,stk` (add `--plan` when the user supplied one, and `--audit <file>` when the audit path is already known; the file must exist before `T sync`). It prints `DIR=` and `LINK=`; pass DIR as `--dir` to every later call. A new run starts in phase `preflight`.
