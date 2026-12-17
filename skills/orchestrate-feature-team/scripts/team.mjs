@@ -11,6 +11,7 @@ const ASSETS = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "as
 const PREFIX = "window.TEAM = ";
 const AGENT_STATES = ["working", "waiting", "blocked", "idle", "done"];
 const PHASES = ["preflight", "planning", "checkpoint", "building", "wrapup", "done"];
+const VERDICTS = ["accepted", "rejected", "updated", "escalated"];
 const MISSION_STATES = ["queued", "working", "waiting", "blocked", "done"];
 
 const HELP = `Team office: node team.mjs <command> [args]
@@ -22,13 +23,16 @@ const HELP = `Team office: node team.mjs <command> [args]
       phase: ${PHASES.join(" ")}. Logs "phase: <phase>" on orch.
   session --dir <dir>                    New session: every agent but orch must compact. Prints COMPACT=<ids|none>.
   roster --dir <dir>                     Markdown table of id, role, model, effort.
+  next --dir <dir>                       Missions ready to start: "<missionId> <owner>" per line, or none.
+  drift --dir <dir> <missionId> --verdict ${VERDICTS.join("|")} <text...>
+      Log a deviation from the plan and what Product decided.
   open --dir <dir>                       Open the page in the default browser.
   add-agent --dir <dir> <id> --role <name> [--model <m>] [--effort <e>]
   remove-agent --dir <dir> <id>
   agent --dir <dir> <id> [--status <s>] [--mission <id|none>] [--waiting-on <id|none>]
         [--queue <id,id|none>] [--model <m>] [--effort <e>] [--add-tokens <n>] [--compacted]
       status: ${AGENT_STATES.join(" ")}
-  mission --dir <dir> <id> [--title <t>] [--owner <agent>] [--state <s>] [--waiting-on <id|none>] [--note <t>] [--bounce]
+  mission --dir <dir> <id> [--title <t>] [--owner <agent>] [--state <s>] [--waiting-on <id|none>] [--note <t>] [--bounce] [--depends <id,id|none>]
       Creates the mission when new (needs --title and --owner). state: ${MISSION_STATES.join(" ")}
   msg --dir <dir> <from> <to> <text...>  A brief, report or question between two agents.
   log --dir <dir> <agent> <text...>      A line in one agent's mission log.
@@ -187,7 +191,7 @@ export function run(argv, now = new Date().toISOString()) {
       break;
     }
     case "mission": {
-      allow(flags, ["dir", "title", "owner", "state", "waiting-on", "note", "bounce"]);
+      allow(flags, ["dir", "title", "owner", "state", "waiting-on", "note", "bounce", "depends"]);
       const [id] = pos;
       if (!id) fail("mission needs <id>");
       let m = missionOf(d, id);
@@ -195,6 +199,21 @@ export function run(argv, now = new Date().toISOString()) {
         if (!flags.title || !flags.owner) fail(`new mission "${id}" needs --title and --owner`);
         m = { id, title: flags.title, owner: flags.owner, state: "queued", since: now };
         d.missions.push(m);
+      }
+      if ("depends" in flags) {
+        const deps = flags.depends === "none" ? [] : flags.depends.split(",").map(s => s.trim()).filter(Boolean);
+        for (const dep of deps) {
+          if (dep === id) fail(`mission "${id}" can't depend on itself`);
+          if (!missionOf(d, dep)) fail(`no mission "${dep}" in --depends`);
+          const seen = new Set(), walk = x => {
+            if (x === id) fail(`dependency cycle: "${dep}" already depends on "${id}"`);
+            if (seen.has(x)) return;
+            seen.add(x);
+            for (const y of missionOf(d, x)?.dependsOn ?? []) walk(y);
+          };
+          walk(dep);
+        }
+        m.dependsOn = deps;
       }
       if (flags.title) m.title = flags.title;
       if (flags.owner) { agentOf(d, flags.owner); m.owner = flags.owner; }
@@ -242,6 +261,22 @@ export function run(argv, now = new Date().toISOString()) {
       console.log("| id | role | model | effort |\n|---|---|---|---|");
       for (const a of d.agents) console.log(`| ${a.id} | ${a.role} | ${a.model ?? "session model"} | ${a.effort ?? "default"} |`);
       return;
+    }
+    case "next": {
+      allow(flags, ["dir"]);
+      const ready = d.missions.filter(m => m.state === "queued"
+        && (m.dependsOn ?? []).every(x => missionOf(d, x)?.state === "done")
+        && agentOf(d, m.owner).status !== "working");
+      console.log(ready.map(m => `${m.id} ${m.owner}`).join("\n") || "none");
+      return;
+    }
+    case "drift": {
+      allow(flags, ["dir", "verdict"]);
+      const [id] = pos;
+      if (!missionOf(d, id)) fail(`no mission "${id}"`);
+      if (!VERDICTS.includes(flags.verdict)) fail(`--verdict must be one of: ${VERDICTS.join(", ")}`);
+      d.drifts.push([now, id, flags.verdict, text()]);
+      break;
     }
     case "show": {
       allow(flags, ["dir"]);

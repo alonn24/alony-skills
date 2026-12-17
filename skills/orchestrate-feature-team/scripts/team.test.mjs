@@ -130,3 +130,28 @@ test("an old team.js without the new keys still works", () => {
   assert.equal(state(dir).session, 2);
   fs.rmSync(dir, { recursive: true });
 });
+
+test("mission dependencies, next, drift", () => {
+  const dir = fresh("--roles", "eng,eng2:Engineer 2");
+  team("mission", "--dir", dir, "m1", "--title", "A", "--owner", "eng");
+  team("mission", "--dir", dir, "m2", "--title", "B", "--owner", "eng2", "--depends", "m1");
+  assert.equal(team("next", "--dir", dir).trim(), "m1 eng");
+  team("mission", "--dir", dir, "m1", "--state", "done");
+  assert.equal(team("next", "--dir", dir).trim(), "m2 eng2");
+  team("agent", "--dir", dir, "eng2", "--status", "working");
+  assert.equal(team("next", "--dir", dir).trim(), "none");
+  assert.deepEqual(state(dir).missions[1].dependsOn, ["m1"]);
+
+  fails(/depend/, "mission", "--dir", dir, "m1", "--depends", "m1");
+  fails(/cycle/, "mission", "--dir", dir, "m1", "--depends", "m2");
+  fails(/m9/, "mission", "--dir", dir, "m1", "--depends", "m9");
+  team("mission", "--dir", dir, "m2", "--depends", "none");
+  assert.deepEqual(state(dir).missions[1].dependsOn, []);
+
+  team("drift", "--dir", dir, "m1", "--verdict", "updated", "Added", "CSV", "export");
+  const dr = state(dir).drifts[0];
+  assert.deepEqual(dr.slice(1), ["m1", "updated", "Added CSV export"]);
+  fails(/verdict/, "drift", "--dir", dir, "m1", "--verdict", "maybe", "x");
+  fails(/mission/, "drift", "--dir", dir, "m9", "--verdict", "accepted", "x");
+  fs.rmSync(dir, { recursive: true });
+});
