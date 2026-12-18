@@ -389,4 +389,5 @@ export function run(argv, now = new Date().toISOString()) {
   writeState(dir, d, now);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) run(process.argv.slice(2));
+// realpath: argv[1] keeps a symlink's path while import.meta.url is resolved
+if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href) run(process.argv.slice(2));
