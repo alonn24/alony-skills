@@ -112,6 +112,47 @@ Written by the script; shown here for reference. [`assets/team.example.json`](as
 
 All times are ISO 8601. The ids `orch`, `prod`, `stk`, `eng`, `rev`, `des`, `qa`, `dba` and `ops` have their own pixel-art look; any other id gets a generic one with `role` as its name.
 
+## How it works
+
+### Under the hood
+
+The page is a window onto files, not a program. Four pieces:
+
+1. **The orchestrator reports its own state.** After each event (briefing a teammate, a report coming back, a phase change, a drift verdict) it runs one `team.mjs` command. Nothing watches the agents from outside.
+2. **`team.mjs` is the only writer.** It reads `team.js`, validates the change, and writes the whole file to `team.js.tmp`, then renames it over `team.js`. The rename is atomic, so a reader sees either the old file or the new one, never half of one.
+3. **`team.js` is JSON wrapped as a script**: `window.TEAM = { ... };`. A page opened from disk (`file://`) can't `fetch` a JSON file, but it can load a `<script>`, so the script wrapper is what makes the no-server setup work.
+4. **The page polls.** Every 2 seconds it adds a `<script src="team.js?t=<now>">` tag (the timestamp defeats the cache), reads `window.TEAM`, removes the tag, and redraws only if the JSON changed. `docs.js` (plan and audit text, written by `sync`) is polled the same way.
+
+How it handles failure:
+
+- A read caught mid-write that fails to parse leaves `window.TEAM` undefined, and the page keeps the last good data.
+- After 3 failed loads in a row it shows "lost"; it recovers by itself when the file comes back.
+- A render error keeps the last good frame.
+- A 30-second timer redraws so counters like "working for 12m" keep moving between updates.
+- The page is read-only. Nothing flows from the page back to the agents; you talk to the orchestrator in the terminal.
+
+Everything lives in a temp folder (`$TMPDIR/team-office/<name>/`), never your repo. `open` is a plain `open` / `xdg-open` / `start` of the file link, run only after you say yes. No process outlives the script call.
+
+### Why this approach
+
+Before settling on it, we looked at the alternatives:
+
+| Alternative | Why not |
+|---|---|
+| **Hook-fed dashboards** (disler's multi-agent observability, agents-observe, Tarsa and similar) | Hooks see tool calls and subagent start/stop. They can't see what the team knows: who is waiting on whom, mission dependencies, QA bounces, drift verdicts, the plan's checkboxes, the audit. They also need a collector process, often a database or Docker. |
+| **Local server with SSE or WebSocket** | Gives instant push and a way to send input from the page. The cost is a background process to start, stop and clean up, and a port. The 2-second poll is already fast for steps that take minutes. |
+| **Claude Code's agent view and agent teams split panes** | Official and free, but they show raw sessions. They have no roles, missions or plan, and split panes need tmux or iTerm2. |
+| **Statusline plugins** | One terminal line can't show a team, a plan or a timeline. |
+| **An MCP App** (`ui://` resource rendered by the host) | It needs a real MCP server, and we found no evidence that Claude Code renders MCP Apps (Claude Desktop and claude.ai do). It would tie the skill to one host. |
+
+What we chose, and what it costs:
+
+- **Richer data.** The orchestrator knows things no hook can give: mission ownership, dependencies, rework, drift decisions, tokens per round, the plan and its audit.
+- **Minimal.** Two plain files and one dependency-free script. No server, no daemon, no install, no ports.
+- **Safe to hand around.** The page and the state are static files in a temp folder, so there is nothing to start, stop or leave running.
+- **Cost: the state is only as fresh as the orchestrator's last command.** If it forgets to report, the page is stale. The skill's rules tell it to report on every event, and `team.mjs show` and `roster` let it check its own record. Hooks could cover that gap later without breaking this design.
+- **Cost: the updates lag by up to 2 seconds and the page is read-only.**
+
 ## Files
 
 ```
