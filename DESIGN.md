@@ -59,6 +59,8 @@ No soft shadows. Depth is four zero-blur 4px box-shadows forming a stepped frame
 - **Achievement toast:** bottom-right, stepped slide-in, pixel trophy, max 3 at once, about 6s, announced via `role="status"`. Fires on mission done (first try), agent done and a new bottleneck cleared.
 - **Speech bubble:** panel tint with an `--ink` border, never brighter than the bottleneck banner.
 - **Alert strip:** red frame, pixel heading, "Show desk" button.
+- **Design verdict:** the Design tab's top banner. Approved: plain frame, green pixel check and title, the user's words quoted. "Your call": amber frame and ground, the only loud state, because the run is waiting on the user. Skipped and "No UI change": plain frame. Never louder than the Alert strip.
+- **Mockup thumbnail:** an HTML sketch in a sandboxed frame, or an image, scaled into a stepped frame at desktop (16:10) or phone (390x844) size. Approved files get a green frame and a SPEC tag shaped like the BOTTLENECK tag; a file that is gone is a dashed box labelled MISSING.
 
 ## Do's and Don'ts
 

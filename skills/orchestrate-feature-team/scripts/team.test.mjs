@@ -78,6 +78,13 @@ const fresh = (...extra) => {
   team("init", "--feature", "Export", "--dir", dir, ...extra);
   return dir;
 };
+// writes a plan into dir and registers it, as T docs --plan does in a real run
+const planWith = (dir, text) => {
+  const f = path.join(dir, "plan.md");
+  fs.writeFileSync(f, `# Plan\n\n## UI surfaces\n\n${text}\n`);
+  team("docs", "--dir", dir, "--plan", f);
+  return f;
+};
 const fails = (re, ...args) => {
   const r = spawnSync("node", [CLI, ...args], { encoding: "utf8" });
   assert.notEqual(r.status, 0, args.join(" "));
@@ -97,6 +104,7 @@ test("init from a feature, phase, session/compact, roster", () => {
 
   team("phase", "--dir", dir, "planning");
   assert.equal(state(dir).phase, "planning");
+  team("design", "--dir", dir, "skip", "Skip", "design", "for", "this", "one");
   team("phase", "--dir", dir, "building", "--plan", "p.md");
   d = state(dir);
   assert.equal(d.phase, "building");
@@ -128,9 +136,9 @@ test("init from a feature, phase, session/compact, roster", () => {
 test("an old team.js without the new keys still works", () => {
   const dir = fresh();
   const d = state(dir);
-  for (const k of ["phase", "session", "drifts"]) delete d[k];
+  for (const k of ["phase", "session", "drifts", "design"]) delete d[k];
   fs.writeFileSync(path.join(dir, "team.js"), "window.TEAM = " + JSON.stringify(d) + ";\n");
-  assert.match(team("show", "--dir", dir), /phase=preflight session=1/);
+  assert.match(team("show", "--dir", dir), /phase=preflight session=1 .*design=pending/);
   assert.match(team("session", "--dir", dir), /COMPACT=none/);
   assert.equal(state(dir).session, 2);
   fs.rmSync(dir, { recursive: true });
@@ -183,7 +191,7 @@ test("--depends dedupes", () => {
 test("every new command works on an old team.js", () => {
   const dir = fresh("--roles", "eng");
   const d = state(dir);
-  for (const k of ["phase", "session", "drifts"]) delete d[k];
+  for (const k of ["phase", "session", "drifts", "design"]) delete d[k];
   for (const a of d.agents) delete a.compact;
   fs.writeFileSync(path.join(dir, "team.js"), "window.TEAM = " + JSON.stringify(d) + ";\n");
   assert.match(team("roster", "--dir", dir), /\| eng \| Engineer \|/);
@@ -192,6 +200,8 @@ test("every new command works on an old team.js", () => {
   team("mission", "--dir", dir, "m2", "--title", "B", "--owner", "eng", "--depends", "m1");
   team("drift", "--dir", dir, "m1", "--verdict", "accepted", "ok");
   team("agent", "--dir", dir, "eng", "--compacted");
+  planWith(dir, "No UI change: API only.");
+  team("design", "--dir", dir, "none", "API", "only");
   team("phase", "--dir", dir, "building");
   assert.equal(team("next", "--dir", dir), "m1 eng\n");
   const e = state(dir);
@@ -376,5 +386,99 @@ test("orch stays idle while teammates work; only set explicitly", () => {
   assert.equal(orch().status, "working"); // its own mission keeps it working
   team("phase", "--dir", dir, "done");
   assert.equal(orch().status, "done");
+  fs.rmSync(dir, { recursive: true });
+});
+
+test("building needs a design decision; the refusal leaves team.js byte-identical", () => {
+  const dir = fresh("--roles", "prod,stk,eng");
+  team("phase", "--dir", dir, "design");
+  assert.equal(state(dir).phase, "design");
+  const before = fs.readFileSync(path.join(dir, "team.js"), "utf8");
+  fails(/building needs a design decision/, "phase", "--dir", dir, "building");
+  assert.equal(fs.readFileSync(path.join(dir, "team.js"), "utf8"), before);
+  assert.match(team("show", "--dir", dir), /design=pending/);
+  fails(/reason/, "design", "--dir", dir, "none");
+  // none needs the registered plan to say "No UI change", so it can't stand in for a missing Designer
+  fails(/No UI change/, "design", "--dir", dir, "none", "API", "only");
+  planWith(dir, "- Settings screen: new toggle");
+  fails(/No UI change/, "design", "--dir", dir, "none", "API", "only");
+  assert.equal(fs.readFileSync(path.join(dir, "team.js"), "utf8").includes('"kind"'), false);
+  planWith(dir, "No UI change: API only, no screens.");
+  team("design", "--dir", dir, "none", "API", "only,", "no", "screens");
+  assert.match(team("show", "--dir", dir), /design=none/);
+  team("phase", "--dir", dir, "building");
+  assert.equal(state(dir).phase, "building");
+  fs.rmSync(dir, { recursive: true });
+});
+
+test("design round and approve record mockups and the user's words", () => {
+  const dir = fresh("--roles", "prod,stk,des");
+  const mocks = path.join(dir, "mocks");
+  fs.mkdirSync(mocks);
+  const a = path.join(mocks, "a.html"), b = path.join(mocks, "b.png"), c = path.join(mocks, "c.png");
+  for (const f of [a, b, c]) fs.writeFileSync(f, "x");
+  const before = fs.readFileSync(path.join(dir, "team.js"), "utf8");
+  fails(/Designer/, "design", "--dir", dir, "none", "no", "UI");
+  fails(/round/, "design", "--dir", dir, "approve", "--mocks", a, "yes");
+  fails(/nope\.png/, "design", "--dir", dir, "round", "--mocks", path.join(mocks, "nope.png"));
+  fails(/--mocks/, "design", "--dir", dir, "round");
+  fails(/score/, "design", "--dir", dir, "round", "--mocks", a, "--score", "great");
+  fails(/one of/, "design", "--dir", dir, "maybe", "x");
+  assert.equal(fs.readFileSync(path.join(dir, "team.js"), "utf8"), before);
+
+  // a relative path is stored absolute, with its file URL
+  team("design", "--dir", dir, "round", "--mocks", `${a},${path.relative(process.cwd(), b)}`, "--score", "31", "--note", "first pass");
+  team("design", "--dir", dir, "round", "--mocks", c);
+  let d = state(dir);
+  assert.equal(d.design.rounds.length, 2);
+  const r = d.design.rounds[0];
+  assert.equal(r.n, 1);
+  assert.equal(r.score, 31);
+  assert.equal(r.note, "first pass");
+  assert.deepEqual(r.mocks.map(m => m.path), [a, b]);
+  assert.match(r.mocks[0].url, /^file:\/\/.*\/mocks\/a\.html$/);
+  assert.match(team("show", "--dir", dir), /design=pending/);
+  fails(/building needs a design decision/, "phase", "--dir", dir, "building");
+
+  fails(/words/, "design", "--dir", dir, "approve", "--mocks", a);
+  fs.writeFileSync(path.join(mocks, "d.png"), "x");
+  fails(/not in a recorded round/, "design", "--dir", dir, "approve", "--mocks", path.join(mocks, "d.png"), "yes");
+  team("design", "--dir", dir, "approve", "--mocks", a, "Approve", "this", "one,", "ship", "it");
+  d = state(dir);
+  const dec = d.design.decisions.at(-1);
+  assert.equal(dec.kind, "approved");
+  assert.equal(dec.round, 1);
+  assert.equal(dec.words, "Approve this one, ship it");
+  assert.deepEqual(dec.mocks.map(m => m.path), [a]);
+  assert.match(team("show", "--dir", dir), /design=approved r1/);
+  team("phase", "--dir", dir, "building");
+
+  // a later round and re-approval (a design change mid-build) replace the current decision
+  team("design", "--dir", dir, "approve", "--mocks", c, "Use", "round", "2");
+  assert.match(team("show", "--dir", dir), /design=approved r2/);
+  assert.equal(state(dir).design.decisions.length, 2);
+  fs.rmSync(dir, { recursive: true });
+});
+
+test("design skip needs the user's words; a skipped run can build", () => {
+  const dir = fresh("--roles", "prod,stk,des");
+  fails(/words/, "design", "--dir", dir, "skip");
+  team("design", "--dir", dir, "skip", "Skip", "design,", "it's", "one", "label");
+  assert.match(team("show", "--dir", dir), /design=skipped/);
+  assert.equal(state(dir).design.decisions[0].words, "Skip design, it's one label");
+  team("phase", "--dir", dir, "building");
+  assert.equal(state(dir).phase, "building");
+  fs.rmSync(dir, { recursive: true });
+});
+
+test("a run already building with an old team.js keeps going", () => {
+  const dir = fresh("--roles", "eng");
+  const d = state(dir);
+  d.phase = "building";
+  delete d.design;
+  fs.writeFileSync(path.join(dir, "team.js"), "window.TEAM = " + JSON.stringify(d) + ";\n");
+  team("phase", "--dir", dir, "building");
+  team("phase", "--dir", dir, "wrapup");
+  assert.equal(state(dir).phase, "wrapup");
   fs.rmSync(dir, { recursive: true });
 });

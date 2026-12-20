@@ -9,5 +9,7 @@ Spawn nothing yet. (`T` is explained in `team-office.md`.)
    - Models and effort OK for Product and Stakeholder, and as the default for the build roles?
    - Parallel engineers? (default: one)
    - Stop at the plan checkpoint? (default: yes)
+
+   Also tell them: a plan that changes UI always stops at the design checkpoint for their approval of mockups, whatever they answer here; only their own "skip design" skips it.
 5. Tell the user the Team office link and ask whether to open it; run `T open --dir <DIR>` only after an explicit yes.
 6. Wait for approval. Then `T phase --dir <DIR> planning`.

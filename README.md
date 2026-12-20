@@ -13,9 +13,9 @@ These skills need other skills to work:
 | Skill | Needed by | Required? |
 |---|---|---|
 | [superpowers](https://github.com/obra/superpowers) | orchestrate-feature-team builds on `superpowers:subagent-driven-development` | Required |
-| [impeccable](https://github.com/pbakaus/impeccable) | orchestrate-feature-team uses it for UI polish rounds | Optional, for UI work |
+| [impeccable](https://github.com/pbakaus/impeccable) | orchestrate-feature-team's Designer makes the mockups you approve before any UI is built, and polishes after | Required when the plan changes UI |
 
-superpowers is a required, known dependency: orchestrate-feature-team stops and asks you to install it if it is missing.
+superpowers is a required, known dependency: orchestrate-feature-team stops and asks you to install it if it is missing. It does the same for impeccable when a plan changes UI.
 
 orchestrate-feature-team's Team office script also needs Node 18 or later, the same Node that `npx` uses.
 
@@ -28,7 +28,7 @@ claude plugin install superpowers@claude-plugins-official
 # 2. this repo's skills
 npx skills add -g alonn24/alony-skills
 
-# 3. optional: impeccable, for UI work
+# 3. impeccable, for any plan that changes UI
 npx skills add -g pbakaus/impeccable
 ```
 
@@ -38,7 +38,7 @@ Restart Claude Code afterwards so it loads the new skills. Inside a session, `/p
 
 ```sh
 npx skills add -g alonn24/alony-skills
-npx skills add -g pbakaus/impeccable   # optional
+npx skills add -g pbakaus/impeccable   # for plans that change UI
 ```
 
 ### From a local clone
@@ -50,7 +50,7 @@ npx skills add -g ./alony-skills
 ln -s "$PWD/alony-skills/skills/orchestrate-feature-team" ~/.claude/skills/
 ```
 
-Install superpowers (and impeccable, if you want it) as above.
+Install superpowers (and impeccable, for UI work) as above.
 
 ### Check
 
