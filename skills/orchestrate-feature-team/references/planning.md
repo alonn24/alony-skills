@@ -1,6 +1,6 @@
 # Planning and checkpoint
 
-Only Product (`prod`) and Stakeholder (`stk`) are active. Every other teammate stays idle: neither waiting nor blocked.
+Only Product (`prod`) and Stakeholder (`stk`) are active. Every other teammate stays idle: neither waiting nor blocked. The one exception is a read-only Engineer answering routed code questions (see `relay.md`).
 
 ## Start
 
@@ -18,7 +18,7 @@ Product and Stakeholder return their questions to you as text. After every retur
 
 ## Checkpoint
 
-When the plan is written and committed by Product (explicit path, no push): verify the report yourself first: `git log` and `git show --stat <sha>` for the commit, Scope and No-scope sections present, a reason for every proposed and skipped role; record it with `T note`. Then close their missions with `T mission --dir <DIR> p1 --state done` (and `p2`; that sets the owner idle), `T log` the result on each, then `T phase --dir <DIR> checkpoint --plan <plan file>` and `T sync --dir <DIR>`. Give the user the plan path, the proposed team and a summary of scope and no-scope. Wait for approval unless they already said to go ahead. Role changes are the user's call at any time ("add a security reviewer", "two engineers").
+When the plan is written and committed by Product (explicit path, no push): have Product's report checked (ask the Engineer, read-only): `git log` and `git show --stat <sha>` for the commit, Scope and No-scope sections present, a reason for every proposed and skipped role; record it with `T note`. Then close their missions with `T mission --dir <DIR> p1 --state done` (and `p2`; that sets the owner idle), `T log` the result on each, then `T phase --dir <DIR> checkpoint --plan <plan file>` and `T sync --dir <DIR>`. Give the user the plan path, the proposed team and a summary of scope and no-scope. Wait for approval unless they already said to go ahead. Role changes are the user's call at any time ("add a security reviewer", "two engineers").
 
 ## On approval
 

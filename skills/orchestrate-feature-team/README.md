@@ -13,6 +13,7 @@ Builds a feature with a team of background subagents, from an idea, an issue or 
 **Builds on** `superpowers:subagent-driven-development`, with these differences:
 
 - Product (`prod`) brainstorms and writes the plan; Stakeholder (`stk`) asks until the value of the feature is clear. Subagents can't ask you, so the orchestrator relays their questions as 2-4 options. Mid-build it asks you only for critical things.
+- The orchestrator is a router: it never searches code. It sends each question to the teammate who owns it, then shows the answers as a short, attributed synthesis (tables, diagrams or charts where the content has a shape) and passes your messages on verbatim. See [`references/relay.md`](references/relay.md).
 - The team is proposed in the plan and roles persist across rounds: builders and QA are resumed, not respawned.
 - The build waits for your approval at the plan checkpoint, unless you said to go ahead.
 - Deviations from the plan go back to Product, who accepts, rejects or updates the plan.

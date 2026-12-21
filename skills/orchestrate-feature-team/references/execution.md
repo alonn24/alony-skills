@@ -6,7 +6,7 @@
 - "Run each git command as its own call with `git -C <worktree> ...`; no `cd` chains."
 - TDD: paste the failing run in the report, then the passing run.
 - Commit per task, by explicit path. No push. No e2e unless you are QA.
-- What the orchestrator will re-run itself (type check, full unit suite, build, line caps, `git status`).
+- Evidence the reviewer will re-run (type check, full unit suite, build, line caps, `git status`); cite `file:line` for every claim about the code, so the orchestrator can relay it unchecked.
 - Report format: commit SHAs; commands run with counts; deviations; what you did NOT verify; changed user-visible strings and selectors; any data you touched.
 
 Resume the builders and QA with SendMessage across rounds; spawn the reviewer, critique agents and first designer pass fresh. Product and Stakeholder stay resumable.
@@ -23,10 +23,10 @@ Only if the user asked in pre-flight. One worktree; each engineer owns disjoint 
 
 ## After every return
 
-1. Re-run the cheap gates yourself and record the counts, not "passes": `git log <base>..HEAD`, `git status`, `git show --stat <sha>`, type check, full unit suite, `wc -l` on capped files.
-2. Keep three lists in the audit, never merged: Verified by me / Reported only / Not run by anyone.
+1. Do not run the gates yourself. Ask the reviewer (or QA) to re-run the cheap gates and report counts, not "passes": `git log <base>..HEAD`, `git status`, `git show --stat <sha>`, type check, full unit suite, `wc -l` on capped files.
+2. Keep three lists in the audit, never merged: Verified by reviewer or QA / Reported only / Not run by anyone.
 3. A red test run that was not pasted is "red step not seen". A failure called "pre-existing" needs one run on the base branch or is "unconfirmed".
-4. Open at least one screenshot per distinct state before saying the visuals are fine.
+4. Ask the designer or QA to open at least one screenshot per distinct state before saying the visuals are fine.
 5. Record the round in the audit with `T note --dir <DIR> orch "<text>"`: Asked / Came back / Verified / Not verified / Flags for the user, and every decision. Tick plan boxes with `T tick --dir <DIR> [--report-only] "<step text>"`. Both sync the page; never open the plan or audit to edit them.
 6. If an agent could not do something (login wall, tool no-op), fix the blocker for it or measure with another agent. Never accept an estimate as a measurement.
 7. If the report shows a deviation from the plan or a scope change, see Drift.
