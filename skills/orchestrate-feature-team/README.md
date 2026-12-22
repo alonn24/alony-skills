@@ -31,7 +31,7 @@ Builds a feature with a team of background subagents, from an idea, an issue or 
 
 **Flow (building):** build (engineer, plus DBA and DevOps when needed, UI to the approved mockups) → reviewer (read-only) → builders fix → designer passes: fidelity to the mockups, then polish (UI only) → QA once, last (if on the team) → final verification → report.
 
-**Audit:** a `<plan>.audit.md` file next to the plan holds the rules in force, the timeline, the pending list and a handoff log. After every return the orchestrator re-runs the cheap gates (git log/status, type check, unit suite, line caps) and keeps three separate lists: *Verified by me*, *Reported only*, *Not run by anyone*.
+**Audit:** a `<plan>.audit.md` file next to the plan holds the rules in force, the timeline, the pending list and a handoff log. After every return the orchestrator has the reviewer or QA re-run the cheap gates (git log/status, type check, unit suite, line caps) and keeps three separate lists: *Verified by reviewer or QA*, *Reported only*, *Not run by anyone*.
 
 ## Your team
 
