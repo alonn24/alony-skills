@@ -4,7 +4,7 @@ Builds a feature with a team of background subagents, from an idea, an issue or 
 
 ![Team office: a live view of an agent team running a plan](images/team-office.png)
 
-**Requires** [superpowers](https://github.com/obra/superpowers) (a required, known dependency: install it with `claude plugin install superpowers@claude-plugins-official`; the skill stops if it is missing); [impeccable](https://github.com/pbakaus/impeccable) is optional, for UI polish. See the [install guide](../../README.md#install).
+**Requires** [superpowers](https://github.com/obra/superpowers) (a required, known dependency: install it with `claude plugin install superpowers@claude-plugins-official`; the skill stops if it is missing); [impeccable](https://github.com/pbakaus/impeccable) is required when the plan changes UI (the Designer makes the mockups with it) and optional otherwise. See the [install guide](../../README.md#install).
 
 **No server, no background process:** the Team office page is a static file in a temp folder that reads a local file; the browser opens only after you say yes.
 
@@ -16,6 +16,7 @@ Builds a feature with a team of background subagents, from an idea, an issue or 
 - The orchestrator is a router: it never searches code. It sends each question to the teammate who owns it, then shows the answers as a short, attributed synthesis (tables, diagrams or charts where the content has a shape) and passes your messages on verbatim. See [`references/relay.md`](references/relay.md).
 - The team is proposed in the plan and roles persist across rounds: builders and QA are resumed, not respawned.
 - The build waits for your approval at the plan checkpoint, unless you said to go ahead.
+- UI is designed before it is built: the Designer makes mockups with impeccable, a fresh agent critiques them, and you approve them at a design checkpoint or ask for another round. A go-ahead on the plan, a deadline or a "tiny" change doesn't skip it; only you can, in your own words. The script refuses to enter building until a design decision is recorded.
 - Deviations from the plan go back to Product, who accepts, rejects or updates the plan.
 - Git stays conservative: no push, merge or force-push unless you ask, and teammates stage explicit paths only.
 
@@ -23,13 +24,14 @@ Builds a feature with a team of background subagents, from an idea, an issue or 
 
 1. **Pre-flight**: the orchestrator shows the team with model and effort per role and asks: parallel engineers (default one), stop at the checkpoint (default yes). You approve, nothing else is spawned yet.
 2. **Planning**: only Product and Stakeholder work. Product brainstorms (`superpowers:brainstorming`), fixes scope and no-scope, and writes the plan (`superpowers:writing-plans`). A plan you supply goes to Product as-is.
-3. **Checkpoint**: you get the plan, the proposed team and the scope summary, and approve.
-4. **Building**: the flow below, with drift sent to Product.
-5. **Wrap-up**: sweep, leftovers, final report.
+3. **Checkpoint**: you get the plan, the proposed team, the scope summary and the UI surfaces it changes, and approve.
+4. **Design** (when the plan changes UI): the Designer runs impeccable (`shape`, then a direction and mockups of every screen and state), a fresh agent critiques the mockups, and you approve them or ask for another round. Nothing is built before that. If impeccable wants you to pick a direction on its decision page, the orchestrator sends you the link.
+5. **Building**: the flow below, with drift sent to Product.
+6. **Wrap-up**: sweep, leftovers, final report.
 
-**Flow (building):** build (engineer, plus DBA and DevOps when needed) → reviewer (read-only) → builders fix → designer passes and polish (UI only) → QA once, last (if on the team) → final verification → report.
+**Flow (building):** build (engineer, plus DBA and DevOps when needed, UI to the approved mockups) → reviewer (read-only) → builders fix → designer passes: fidelity to the mockups, then polish (UI only) → QA once, last (if on the team) → final verification → report.
 
-**Audit:** a `<plan>.audit.md` file next to the plan holds the rules in force, the timeline, the pending list and a handoff log. After every return the orchestrator re-runs the cheap gates (git log/status, type check, unit suite, line caps) and keeps three separate lists: *Verified by me*, *Reported only*, *Not run by anyone*.
+**Audit:** a `<plan>.audit.md` file next to the plan holds the rules in force, the timeline, the pending list and a handoff log. After every return the orchestrator has the reviewer or QA re-run the cheap gates (git log/status, type check, unit suite, line caps) and keeps three separate lists: *Verified by reviewer or QA*, *Reported only*, *Not run by anyone*.
 
 ## Your team
 
@@ -41,7 +43,7 @@ Name the roles you want and that is the team ("add a security reviewer", "two en
 | Stakeholder | Always (runs on the orchestrator's model) |
 | Engineer | Always |
 | Reviewer | Always (style and security) |
-| Designer | The plan changes UI |
+| Designer | The plan changes UI, of any size: mockups before the build, fidelity passes after |
 | QA | There is behavior to test end to end |
 | DBA | The plan changes the schema, migrations, queries or data |
 | DevOps | The plan changes infra, CI, deploy or environment config |
@@ -50,7 +52,7 @@ The plan lists the chosen roles with a reason for each, and the skipped ones wit
 
 ## Team office
 
-The orchestrator never edits the page's data by hand. It calls [`scripts/team.mjs`](scripts/team.mjs) (Node, no dependencies): `init` copies the page and a fresh `team.js` to a temp folder, `$TMPDIR/team-office/<plan-or-feature-name>/`, so nothing lands in your repo, and prints the link, which the orchestrator offers to open. Then one command per event (`agent`, `mission`, `msg`, `log`, `add-agent`, `remove-agent`, `phase`, `session`, `drift`, `docs`, `note`, `tick`) updates `team.js`, the audit or the plan's boxes; `sync` copies the plan and audit into the page; `show`, `roster` and `next` only read. A mission set `done` frees its owner, and phase `done` ends every teammate. The script checks every value and writes the file atomically.
+The orchestrator never edits the page's data by hand. It calls [`scripts/team.mjs`](scripts/team.mjs) (Node, no dependencies): `init` copies the page and a fresh `team.js` to a temp folder, `$TMPDIR/team-office/<plan-or-feature-name>/`, so nothing lands in your repo, and prints the link, which the orchestrator offers to open. Then one command per event (`agent`, `mission`, `msg`, `log`, `add-agent`, `remove-agent`, `phase`, `session`, `drift`, `design`, `docs`, `note`, `tick`) updates `team.js`, the audit or the plan's boxes; `sync` copies the plan and audit into the page; `show`, `roster` and `next` only read. A mission set `done` frees its owner, and phase `done` ends every teammate. The script checks every value and writes the file atomically.
 
 No server is needed. `team.js` is plain JSON behind one prefix, `window.TEAM = { ... };`. Browsers won't let a page opened from disk read a JSON file, but they do let it load a script, so the page reloads `team.js` as a script every 2 seconds and redraws when it changed.
 
@@ -67,6 +69,10 @@ Each desk also shows the teammate's model, thinking effort and tokens used so fa
 **Plan**: the plan file, rendered as light markdown with its checkboxes. The page is opened from disk and cannot read a `.md`, so `sync` (and `note`, `tick`) copies the plan and audit text into `docs.js` next to `team.js` (`window.TEAM_DOCS = { plan, audit }`), and the page reloads it like `team.js`.
 
 ![Timeline view: per-teammate time bars and rework loops](images/team-timeline.png)
+
+**Design**: the design decision on top: your words when you approved a round, your words when you skipped design, the plan's "No UI change", or, in amber, a round waiting for your call. Below it, every round of mockups, newest first, with its time, critique score and note. HTML sketches show live in a sandboxed frame and images as images, at desktop or phone size; the approved files carry a SPEC tag, and a file that is gone shows as missing. The page only shows the decision: you approve in the chat.
+
+![Design view: the approved round with your words, and each round of mockups](images/team-design.png)
 
 ### Try it
 
@@ -87,6 +93,8 @@ node scripts/team.mjs tick --dir <DIR> "Step 1:"             # tick the one open
 node scripts/team.mjs sync --dir <DIR>                       # after Product changes the plan; also refreshes the page
 node scripts/team.mjs next --dir <DIR>                       # missions ready to start: "m1 eng"
 node scripts/team.mjs drift --dir <DIR> m1 --verdict updated "Added CSV export"
+node scripts/team.mjs design --dir <DIR> round --mocks /abs/mocks/a.html,/abs/mocks/b.html --score 31   # mockups shown to you
+node scripts/team.mjs design --dir <DIR> approve --mocks /abs/mocks/b.html "B, with the bigger chart"   # your words; or: skip "<words>" / none "<why no UI>"
 node scripts/team.mjs session --dir <DIR>                    # new session: prints COMPACT=<ids>
 node scripts/team.mjs agent --dir <DIR> eng --compacted      # that agent compacted its chat
 node scripts/team.mjs agent --dir <DIR> eng --status working --mission m1 --model "Sonnet 5.5" --effort high
@@ -104,7 +112,8 @@ Written by the script; shown here for reference. [`assets/team.example.json`](as
 |---|---|
 | `feature`, `plan`, `startedAt`, `updatedAt` | Run header |
 | `audit` | Path of the audit file (like `plan`); `docs.js` holds both files' text |
-| `phase` | `preflight` / `planning` / `checkpoint` / `building` / `wrapup` / `done` |
+| `phase` | `preflight` / `planning` / `checkpoint` / `design` / `building` / `wrapup` / `done` |
+| `design` | `rounds[]`: `n`, `at`, `mocks[]` (`path`, `url`), optional `score`, `note`. `decisions[]`: `kind` (`approved` / `skipped` / `none`), `at`, `words`, and for `approved` the `round` and `mocks[]`. The last decision is current; `building` needs one |
 | `session` | Session number, starts at 1 |
 | `drifts[]` | `[time, missionId, verdict, text]`, verdict `accepted` / `rejected` / `updated` / `escalated` |
 | `agents[]` | `id`, `role`, `model`, `effort`, `tokens`, `status` (`working` / `waiting` / `blocked` / `idle` / `done`), `since`, `waitingOn`, `mission`, `queue`, `compact` (true while it must still compact), `history` of `[status, from, to]`, `log` of `[time, text]` |
@@ -158,7 +167,7 @@ What we chose, and what it costs:
 
 ```
 SKILL.md                     the skill: entry point and gates
-references/                  the phases: preflight, planning, execution, team-office
+references/                  the phases: preflight, planning, design, execution, team-office
 assets/team-view.html        Team office page (one static file, no build)
 assets/team.template.js      starting state the script copies
 docs.js                      (in the run folder) plan and audit text the page shows, written by sync

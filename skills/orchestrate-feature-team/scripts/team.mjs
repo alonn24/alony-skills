@@ -11,7 +11,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const ASSETS = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "assets");
 const PREFIX = "window.TEAM = ";
 const AGENT_STATES = ["working", "waiting", "blocked", "idle", "done"];
-const PHASES = ["preflight", "planning", "checkpoint", "building", "wrapup", "done"];
+const PHASES = ["preflight", "planning", "checkpoint", "design", "building", "wrapup", "done"];
+const DESIGN_SUBS = ["round", "approve", "skip", "none"];
 const VERDICTS = ["accepted", "rejected", "updated", "escalated"];
 const MISSION_STATES = ["queued", "working", "waiting", "blocked", "done"];
 
@@ -22,6 +23,14 @@ const HELP = `Team office: node team.mjs <command> [args]
       Roles: ids from the template (prod stk eng rev des qa dba ops); id:Name adds a custom one. orch is always in.
   phase --dir <dir> <phase> [--plan <file>]
       phase: ${PHASES.join(" ")}. Logs "phase: <phase>" on orch. "done" sets every agent done, no mission.
+      Entering building is refused until a design decision is recorded (see design).
+  design --dir <dir> round --mocks <file,file> [--score <n>] [--note <t>]
+  design --dir <dir> approve --mocks <file,file> <the user's words...>
+  design --dir <dir> skip <the user's words...>
+  design --dir <dir> none <reason...>
+      round: a set of mockups shown to the user (files must exist; stored as absolute paths and file URLs).
+      approve: the user approved these mockups, each from a recorded round. skip: the user said to skip design.
+      none: the plan changes no UI; refused while a Designer (des) is on the team, or when the registered plan does not say "No UI change". The last decision is current.
   session --dir <dir>                    New session: every agent that ever ran must compact. Prints COMPACT=<ids|none>.
   roster --dir <dir>                     Markdown table of id, role, model, effort.
   next --dir <dir>                       Missions ready to start, the first per owner: "<missionId> <owner>" per line, or none.
@@ -187,6 +196,7 @@ export function run(argv, now = new Date().toISOString()) {
   if (!flags.dir) fail(`${cmd} needs --dir <dir> (printed by init)`);
   const dir = path.resolve(flags.dir), d = readState(dir);
   d.phase ??= "preflight"; d.session ??= 1; d.drifts ??= []; d.audit ??= ""; // old team.js files lack these
+  d.design ??= { rounds: [], decisions: [] };
   const text = () => pos.slice(cmd === "msg" ? 2 : cmd === "tick" ? 0 : 1).join(" ") || fail(`${cmd} needs text`);
 
   switch (cmd) {
@@ -335,6 +345,10 @@ export function run(argv, now = new Date().toISOString()) {
       allow(flags, ["dir", "plan"]);
       const [p] = pos;
       if (!PHASES.includes(p)) fail(`phase must be one of: ${PHASES.join(", ")}`);
+      // the gate: no build until the user approved mockups, said to skip design, or the plan has no UI.
+      // Only the move into building is checked, so a run already building keeps going.
+      if (p === "building" && d.phase !== "building" && !d.design.decisions.length)
+        fail("building needs a design decision: design approve (the user approved mockups), design skip (the user said to skip) or design none (no UI)");
       d.phase = p;
       if (flags.plan) d.plan = flags.plan;
       agentOf(d, "orch").log.push([now, `phase: ${p}`]);
@@ -368,6 +382,60 @@ export function run(argv, now = new Date().toISOString()) {
       console.log(ready.join("\n") || "none");
       return;
     }
+    case "design": {
+      const [sub] = pos;
+      if (!DESIGN_SUBS.includes(sub)) fail(`design needs one of: ${DESIGN_SUBS.join(", ")}`);
+      allow(flags, { round: ["dir", "mocks", "score", "note"], approve: ["dir", "mocks"] }[sub] ?? ["dir"]);
+      const mocks = () => {
+        if (!flags.mocks) fail(`design ${sub} needs --mocks <file,file>`);
+        const files = [...new Set(flags.mocks.split(",").map(s => s.trim()).filter(Boolean).map(f => path.resolve(f)))];
+        if (!files.length) fail(`design ${sub} needs --mocks <file,file>`);
+        for (const f of files) if (!fs.statSync(f, { throwIfNoEntry: false })?.isFile()) fail(`no mockup file ${f}`);
+        return files.map(f => ({ path: f, url: pathToFileURL(f).href }));
+      };
+      const words = () => pos.slice(1).join(" ") || fail(sub === "none"
+        ? "design none needs the reason the plan changes no UI"
+        : `design ${sub} needs the user's own words, quoted from their message`);
+      const orch = agentOf(d, "orch");
+      if (sub === "round") {
+        const r = { n: d.design.rounds.length + 1, at: now, mocks: mocks() };
+        if ("score" in flags) {
+          const s = Number(flags.score);
+          if (!flags.score.trim() || !Number.isFinite(s) || s < 0) fail("--score takes the critique's score as a number");
+          r.score = s;
+        }
+        if (flags.note) r.note = flags.note;
+        d.design.rounds.push(r);
+        orch.log.push([now, `design: round ${r.n}, ${r.mocks.length} mockup(s)`]);
+      } else if (sub === "approve") {
+        const ms = mocks(), w = words();
+        if (!d.design.rounds.length) fail("design approve needs a recorded round: design round --mocks <file,file> first");
+        // each approved mock must have been shown in a round; the decision points at the latest such round
+        const rounds = ms.map(m => {
+          const r = d.design.rounds.findLast(x => x.mocks.some(y => y.path === m.path));
+          return r ? r.n : fail(`${m.path} is not in a recorded round`);
+        });
+        const round = Math.max(...rounds);
+        d.design.decisions.push({ kind: "approved", at: now, round, words: w, mocks: ms });
+        orch.log.push([now, `design: approved round ${round}`]);
+      } else if (sub === "skip") {
+        d.design.decisions.push({ kind: "skipped", at: now, words: words() });
+        orch.log.push([now, "design: skipped by the user"]);
+      } else {
+        if (d.agents.some(a => a.id === "des"))
+          fail("design none means the plan changes no UI, but a Designer (des) is on the team: use design approve or design skip");
+        const w = words();
+        // the plan itself must say so, or "none" could stand in for a Designer nobody added yet
+        if (!d.plan) fail('design none needs a registered plan that says "No UI change": run docs --plan <file> first');
+        let plan;
+        try { plan = fs.readFileSync(d.plan, "utf8"); } catch { fail(`cannot read ${d.plan}`); }
+        if (!/no ui change/i.test(plan))
+          fail(`design none needs the plan to say "No UI change", and ${d.plan} does not: it lists UI surfaces, so use design approve or design skip`);
+        d.design.decisions.push({ kind: "none", at: now, words: w });
+        orch.log.push([now, "design: no UI in the plan"]);
+      }
+      break;
+    }
     case "drift": {
       allow(flags, ["dir", "verdict"]);
       const [id] = pos;
@@ -380,7 +448,9 @@ export function run(argv, now = new Date().toISOString()) {
       allow(flags, ["dir"]);
       for (const a of d.agents)
         console.log(`${a.id.padEnd(8)} ${a.status.padEnd(8)} mission=${a.mission ?? "-"} waitingOn=${a.waitingOn ?? "-"} queue=${a.queue.join(",") || "-"} tokens=${a.tokens || 0}`);
-      console.log(`phase=${d.phase} session=${d.session} compact=${d.agents.filter(a => a.compact).map(a => a.id).join(",") || "-"}`);
+      const dec = d.design.decisions.at(-1);
+      const design = !dec ? "pending" : dec.kind === "approved" ? `approved r${dec.round}` : dec.kind;
+      console.log(`phase=${d.phase} session=${d.session} compact=${d.agents.filter(a => a.compact).map(a => a.id).join(",") || "-"} design=${design}`);
       console.log(`missions: ${d.missions.map(m => `${m.id}:${m.state}`).join(" ") || "-"}; messages: ${d.messages.length}`);
       return;
     }

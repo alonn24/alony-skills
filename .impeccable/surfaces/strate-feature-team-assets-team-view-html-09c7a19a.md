@@ -24,3 +24,7 @@ FIRST VIEWPORT: Header band (title, feature, run time, total tokens, tabs Office
 FORM: seed: none (pinned). "Game HUD: Dark pixel world: chunky pixel borders, a pixel font for headings and numbers, desks as character cards ... achievement toasts. Still readable at a glance." Signature move: achievement toasts that slide in bottom-right when a mission is done, a QA pass lands with no bounce, a bottleneck clears or a teammate finishes.
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+
+## Design tab (approved sketch)
+
+Sketch: `.impeccable/mocks/design-tab/sketch.html`, captures in `.impeccable/mocks/design-tab/captures/`. Approved by the user on 2026-12-20 ("Approve the sketch"). The tab shows the design decision (approved with the user's words, waiting for their call, skipped, no UI change, designer at work) and every round of mockups, newest first, as live thumbnails with SPEC tags on the approved files. Below 1100px the header's tabs take their own row, since five tabs, the brand and the live label no longer fit in one.

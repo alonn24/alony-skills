@@ -209,6 +209,61 @@
   .note { max-width:1360px; margin:0 auto; padding:0 28px 28px; font-size:12.5px; color:var(--ink-3); }
   .note code, .alert code { font:12px ui-monospace, SFMono-Regular, Menlo, monospace; background:var(--sunk); color:var(--ink-2); padding:1px 5px; }
 
+  /* Design: the design decision and the rounds of mockups */
+  .design { display:grid; gap:30px; }
+  .verdict { display:grid; grid-template-columns:64px minmax(0,1fr); gap:18px; align-items:start; padding:18px 20px; margin:4px;
+    background:var(--panel); box-shadow:var(--frame); }
+  .verdict .ico { width:64px; height:64px; display:grid; place-items:center; background:var(--sunk); box-shadow:inset 0 0 0 2px var(--edge-dark); }
+  .verdict b { display:block; font-family:var(--px); font-size:16px; font-weight:700; }
+  .verdict .words { margin:10px 0 0; font-size:16px; line-height:1.5; color:var(--ink); max-width:68ch; }
+  .verdict .vmeta { margin:8px 0 0; font-size:12.5px; color:var(--ink-3); max-width:75ch; }
+  .verdict p.lead { margin:8px 0 0; font-size:14px; color:var(--ink-2); max-width:70ch; }
+  .verdict.ok b { color:var(--working-ink); }
+  .verdict.wait { background:var(--waiting-bg); box-shadow:0 -4px 0 0 var(--waiting), 0 4px 0 0 #8a5a10, -4px 0 0 0 var(--waiting), 4px 0 0 0 var(--waiting); }
+  .verdict.wait b { color:var(--waiting-ink); }
+  .verdict.wait p.lead { color:var(--ink); }
+  .verdict.wait .ico { background:#2c2114; }
+  .dbar { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:0 4px -14px; }
+  .dbar h2 { margin:0; }
+  .dbar .seg { margin-left:auto; align-items:center; gap:4px; font-size:12px; color:var(--ink-3); }
+  .dbar .seg span { margin-right:6px; }
+  .round { background:var(--panel); box-shadow:var(--frame); margin:4px; padding:16px 20px 20px; }
+  .rh { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; }
+  .rh .rn { font-family:var(--px); font-size:16px; font-weight:700; }
+  .chip.ok { background:var(--working-bg); color:var(--working-ink); box-shadow:inset 0 0 0 2px #23573f; }
+  .rnote { margin:8px 0 0; font-size:13.5px; color:var(--ink-2); max-width:75ch; }
+  .shots { display:flex; flex-wrap:wrap; gap:26px 30px; margin-top:18px; padding:4px; }
+  .shot { position:relative; display:block; width:320px; color:inherit; text-decoration:none; }
+  .shot .view { position:relative; width:320px; height:200px; overflow:hidden; background:#fff;
+    box-shadow:0 0 0 2px var(--edge-dark), 0 0 0 4px var(--edge); transition:box-shadow .15s; }
+  .shot .view iframe { position:absolute; top:0; left:0; width:400%; height:400%; border:0; transform:scale(.25); transform-origin:0 0; pointer-events:none; background:#fff; }
+  .shot .view img { display:block; width:100%; height:100%; object-fit:cover; object-position:top; }
+  .shot:hover .view { box-shadow:0 0 0 2px var(--edge-dark), 0 0 0 4px var(--sel); }
+  .shot.spec .view { box-shadow:0 0 0 2px var(--edge-dark), 0 0 0 4px var(--working); }
+  .shot.spec:hover .view { box-shadow:0 0 0 2px var(--edge-dark), 0 0 0 4px var(--sel); }
+  .shot .tag { position:absolute; top:-12px; right:10px; z-index:1; font-family:var(--px); font-size:8px; color:#08261a; background:var(--working); padding:3px 7px;
+    box-shadow:0 -2px 0 0 #9ff0c4, 0 2px 0 0 #157a45; }
+  .shot .cap { display:flex; align-items:baseline; gap:10px; margin-top:12px; font-size:12px; color:var(--ink-3); min-width:0; }
+  .shot .cap code { font:12px ui-monospace, SFMono-Regular, Menlo, monospace; color:var(--ink-2); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+  .shot .cap .open { margin-left:auto; flex:none; color:var(--sel-lit); font-weight:600; }
+  .shot:hover .cap .open { text-decoration:underline; text-underline-offset:3px; }
+  .shot.gone { cursor:default; }
+  .shot.gone .view { display:grid; place-content:center; gap:8px; text-align:center; padding:16px; background:var(--sunk);
+    box-shadow:none; outline:2px dashed var(--ink-3); outline-offset:-2px; }
+  .shot.gone .view b { font-family:var(--px); font-size:8px; font-weight:400; letter-spacing:.12em; color:var(--ink-2); }
+  .shot.gone .view span { font-size:12.5px; color:var(--ink-3); }
+  .design.phone .shot { width:195px; }
+  .design.phone .shot .view { width:195px; height:422px; }
+  .design.phone .shot .view iframe { width:200%; height:200%; transform:scale(.5); }
+  .rounds-empty { margin:4px; padding:22px 20px; background:var(--sunk); box-shadow:var(--frame); color:var(--ink-3); font-size:13.5px; }
+  @media (max-width: 640px) {
+    .verdict { grid-template-columns:1fr; gap:12px; }
+    .shot, .shot .view { width:100%; }
+    .shot .view { height:auto; aspect-ratio:16 / 10; }
+    .design.phone .shot, .design.phone .shot .view { width:195px; }
+    .design.phone .shot .view { height:422px; aspect-ratio:auto; }
+  }
+
   /* Achievements */
   .toasts { position:fixed; right:24px; bottom:24px; display:flex; flex-direction:column; gap:16px; z-index:10; pointer-events:none; }
   .toast { display:flex; gap:12px; align-items:center; width:320px; padding:10px 14px 10px 10px; background:#0f2f37; color:var(--ink);
@@ -221,6 +276,12 @@
   @keyframes toast-in { from { transform:translateX(120%); } to { transform:none; } }
   @keyframes toast-out { from { opacity:1; } to { opacity:0; transform:translateY(12px); } }
 
+  /* Five tabs, the brand and the live label need about 1070px in one row; narrower, the tabs take their own row. */
+  @media (max-width: 1100px) {
+    .band-in { flex-wrap:wrap; height:auto; padding-top:10px; padding-bottom:10px; gap:8px 20px; }
+    .tabs { order:3; width:100%; margin:0 0 0 -12px; }
+    .fresh { margin-left:auto; }
+  }
   @media (max-width: 980px) {
     .office { grid-template-columns:1fr; }
     .rail { position:static; max-height:none; }
@@ -256,6 +317,7 @@
       <button class="tab" role="tab" data-tab="kanban" id="tab-kanban" aria-controls="panel-kanban">Kanban<span class="n" id="n-kanban"></span></button>
       <button class="tab" role="tab" data-tab="timeline" id="tab-timeline" aria-controls="panel-timeline">Timeline</button>
       <button class="tab" role="tab" data-tab="plan" id="tab-plan" aria-controls="panel-plan">Plan</button>
+      <button class="tab" role="tab" data-tab="design" id="tab-design" aria-controls="panel-design">Design<span class="n" id="n-design"></span></button>
     </nav>
     <div class="fresh" id="fresh" role="status"></div>
   </div>
@@ -273,6 +335,7 @@
   <section role="tabpanel" id="panel-kanban" aria-labelledby="tab-kanban" hidden><div class="board" id="board"></div></section>
   <section role="tabpanel" id="panel-timeline" aria-labelledby="tab-timeline" hidden><div class="panel" id="timeline-doc"></div></section>
   <section role="tabpanel" id="panel-plan" aria-labelledby="tab-plan" hidden><div class="panel" id="plan-doc"></div></section>
+  <section role="tabpanel" id="panel-design" aria-labelledby="tab-design" hidden><div id="design-doc"></div></section>
 </main>
 <p class="note" id="note"></p>
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
@@ -285,6 +348,21 @@ function sampleTeam(now) {
   return {
     version: 1,
     phase: "building", session: 1, drifts: [],
+    design: (() => {
+      const page = body => `<!DOCTYPE html><meta charset="utf-8"><style>body{margin:0;min-height:100vh;background:#f6f1e7;color:#2b2620;font:16px system-ui,sans-serif}h1{font:700 40px Georgia,serif;color:#2e5d4b;margin:0 0 20px}</style>${body}`;
+      const cover = page(`<div style="display:grid;grid-template-columns:2fr 3fr;min-height:100vh"><div style="background:#2e5d4b;color:#f6f1e7;padding:56px 44px"><h1 style="color:#f6f1e7">Noa's week</h1>Weekly report, 14 to 20 Dec</div><div style="padding:56px;display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-content:start">${["6 skills practised","2 mastered","48m play time"].map(t => `<div style="background:#fff;border-radius:12px;padding:22px;font-size:15px"><b style="display:block;font:700 40px Georgia,serif;color:#2e5d4b">${t.split(" ")[0]}</b>${t.split(" ").slice(1).join(" ")}</div>`).join("")}<div style="grid-column:1/-1;height:200px;background:#fff;border-radius:12px;display:flex;align-items:flex-end;gap:16px;padding:22px">${[40,70,55,90,30,65,80].map(h => `<i style="flex:1;height:${h}%;background:#d98b3a;border-radius:6px 6px 0 0"></i>`).join("")}</div></div></div>`);
+      const table = page(`<div style="padding:56px 72px"><h1>Skills this week</h1><table style="width:100%;border-collapse:collapse;background:#fff">${[["Skill","Method","Sessions","Status"],["Counting to 10","Montessori","4","Mastered"],["Number bonds to 5","Singapore","3","Mastered"],["Comparing groups","Singapore","2","Practising"],["Shapes","Montessori","1","Practising"]].map((r, i) => `<tr>${r.map(c => `<td style="padding:18px 22px;border-bottom:1px solid #eee3cf;${i ? "" : "background:#2e5d4b;color:#f6f1e7;font-weight:600"}">${c}</td>`).join("")}</tr>`).join("")}</table></div>`);
+      const empty = page(`<div style="min-height:100vh;display:grid;place-items:center;text-align:center"><div><div style="width:140px;height:140px;border-radius:50%;background:#d98b3a;margin:0 auto 28px"></div><h1>No play this week</h1>A ten-minute session is a good restart.</div></div>`);
+      const mock = (file, srcdoc) => ({ path: `/tmp/sample/.impeccable/mocks/weekly-export/${file}`, url: srcdoc ? "" : `file:///tmp/sample/.impeccable/mocks/weekly-export/${file}`, srcdoc });
+      const r2 = [mock("pdf-cover.html", cover), mock("pdf-week-table.html", table), mock("pdf-empty-week.html", empty)];
+      return {
+        rounds: [
+          { n:1, at:M(14), mocks:[mock("pdf-week-table-v1.html", table), mock("pdf-cover-v1.png")], score:24, note:"Direction B, Chalkboard. You asked for a calmer cover and a real empty state." },
+          { n:2, at:M(30), mocks:r2, score:31, note:"Fixed the weekly card contrast (P1) and long child names overflowing the skills list." },
+        ],
+        decisions: [{ kind:"approved", at:M(34), round:2, words:"Love the chalkboard one. Round 2 is good, go build it.", mocks:r2 }],
+      };
+    })(),
     feature: "Parents dashboard: weekly PDF export",
     plan: "plans/weekly-export.md",
     startedAt: M(0),
@@ -417,7 +495,7 @@ const chip = st => `<span class="chip ${st}">${st === "working" ? `<span class="
 const LATE = 10; // minutes waiting before it counts as a problem
 
 /* ---------- State ---------- */
-const TABS = ["office", "kanban", "timeline", "plan"];
+const TABS = ["office", "kanban", "timeline", "plan", "design"];
 const params = new URLSearchParams(location.search);
 // The state file is a script (window.TEAM = {...}) so it loads from disk with no server. Relative paths only: it runs as code.
 const SRC = /^[\w./-]+\.js$/.test(params.get("src") || "") && !params.get("src").includes("..") ? params.get("src") : "team.js";
@@ -509,6 +587,7 @@ function render() {
     `${figure(LOOK.orch, "idle", 2, true)}<b>Team office</b>${data.phase ? `<span class="phase">Phase: ${esc(data.phase)} · drifts: <span class="num">${(data.drifts || []).length}</span></span>` : ""}<span class="feat">${esc(data.feature)} · started <span class="num">${clock(data.startedAt)}</span>${(() => { const n = data.agents.reduce((s, a) => s + (a.tokens || 0), 0); return n ? ` · <span class="num">${tok(n)}</span> tokens` : ""; })()}</span>`;
   renderFresh();
   document.getElementById("n-kanban").textContent = data.missions.filter(m => m.state !== "done").length;
+  document.getElementById("n-design").textContent = data.design?.rounds?.length || "";
 
   const strip = document.getElementById("strip");
   let html;
@@ -529,6 +608,7 @@ function render() {
   if (tab === "kanban") renderKanban(bn);
   if (tab === "timeline") renderTimeline();
   if (tab === "plan") renderPlan();
+  if (tab === "design") renderDesign();
 
   document.getElementById("note").innerHTML = mode === "sample"
     ? `Showing built-in sample data. To watch a run, start one with <code>node scripts/team.mjs init</code> and open the link it prints.`
@@ -675,14 +755,92 @@ function renderPlan() {
   document.getElementById("plan-doc").innerHTML = docBlock(curDocs()?.plan, "No plan synced yet. Run <code>T sync</code>.");
 }
 
+/* ---------- Design: the decision banner and the rounds of mockups ---------- */
+const IMG = /\.(png|jpe?g|gif|webp|avif|svg)$/i;
+const SIZE_KEY = "team-office-design-size";
+let designSize = (() => { try { return localStorage.getItem(SIZE_KEY) === "phone" ? "phone" : "desktop"; } catch { return "desktop"; } })();
+let designKey = null;
+const fileUrl = u => /^file:\/\//i.test(u || "") ? u : ""; // team.js stores file URLs; never put any other scheme in an href
+const pxIcon = (rects, vb, w, h, c) => `<svg viewBox="${vb}" width="${w}" height="${h}" shape-rendering="crispEdges" aria-hidden="true">${rects.map(r => R(...r, c)).join("")}</svg>`;
+const ICON = {
+  check: () => pxIcon([[8,0,2,1],[7,1,2,1],[0,2,2,1],[6,2,2,1],[1,3,2,1],[5,3,2,1],[2,4,4,1],[3,5,2,1]], "0 0 10 6", 40, 24, "var(--working)"),
+  hour: c => pxIcon([[0,0,7,1],[1,1,1,2],[5,1,1,2],[2,1,3,1],[2,3,1,1],[4,3,1,1],[3,4,1,1],[2,5,1,1],[4,5,1,1],[1,6,1,2],[5,6,1,2],[3,6,1,1],[2,7,3,1],[0,8,7,1]], "0 0 7 9", 28, 36, c),
+  skip: () => pxIcon([[0,0,1,5],[1,1,1,3],[2,2,1,1],[4,0,1,5],[5,1,1,3],[6,2,1,1]], "0 0 7 5", 28, 20, "var(--ink-2)"),
+  none: () => pxIcon([[0,0,8,1],[0,7,8,1],[0,0,1,8],[7,0,1,8],[2,3,4,2]], "0 0 8 8", 32, 32, "var(--ink-3)"),
+};
+const verdict = (cls, icon, title, body) => `<div class="verdict${cls ? " " + cls : ""}"><div class="ico">${icon}</div><div><b>${title}</b>${body}</div></div>`;
+const baseName = p => String(p || "").split(/[\\/]/).pop() || "mockup";
+const goneShot = (name, p) => `<div class="shot gone" role="group" aria-label="Missing mockup ${esc(name)}"><div class="view"><b>MISSING</b><span>No file at this path any more.</span></div><span class="cap"><code title="${esc(p)}">${esc(name)}</code></span></div>`;
+function shot(m, spec) {
+  const name = baseName(m.path), url = fileUrl(m.url);
+  if (!url && !m.srcdoc) return goneShot(name, m.path);
+  // HTML sketches render live in a sandbox with no scripts; images are plain <img>
+  const view = !m.srcdoc && IMG.test(m.path) ? `<img src="${esc(url)}" alt="" loading="lazy">`
+    : `<iframe ${m.srcdoc ? `srcdoc="${esc(m.srcdoc)}"` : `src="${esc(url)}"`} sandbox loading="lazy" tabindex="-1" title="${esc(name)}"></iframe>`;
+  const inner = `${spec ? `<span class="tag">SPEC</span>` : ""}<div class="view">${view}</div><span class="cap"><code title="${esc(m.path)}">${esc(name)}</code>${url ? `<span class="open">Open</span>` : ""}</span>`;
+  return url ? `<a class="shot${spec ? " spec" : ""}" href="${esc(url)}" target="_blank" rel="noopener" data-name="${esc(name)}" data-path="${esc(m.path)}">${inner}</a>`
+    : `<div class="shot${spec ? " spec" : ""}">${inner}</div>`;
+}
+function renderDesign() {
+  const ds = data.design;
+  const key = JSON.stringify([ds ?? null, data.phase, designSize]);
+  if (key === designKey) return; // unchanged: don't reload every mockup frame on each poll
+  designKey = key;
+  const el = document.getElementById("design-doc");
+  if (!ds) { el.innerHTML = `<div class="rounds-empty">This run has no design record: it started before the design phase existed.</div>`; return; }
+  const rounds = ds.rounds || [], decs = ds.decisions || [], dec = decs.at(-1), last = rounds.at(-1);
+  const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  let top;
+  if (last && (!dec || ms(last.at) > ms(dec.at))) {
+    top = verdict("wait", ICON.hour("var(--waiting)"), `Your call: round ${last.n}`,
+      `<p class="lead">${plural(last.mocks.length, "mockup")} waiting for your decision. Approve or ask for changes in the chat: this page only shows the run.${dec ? "" : " Nothing is built until you decide."}</p>` +
+      (dec?.kind === "approved" ? `<p class="vmeta">Round ${dec.round} was approved at <span class="num">${clock(dec.at)}</span>, and it stays the spec until you decide.</p>` : ""));
+  } else if (dec?.kind === "approved") {
+    const n = dec.mocks.length;
+    top = verdict("ok", ICON.check(), `Approved: round ${dec.round}`, `<p class="words">“${esc(dec.words)}”</p>
+      <p class="vmeta">Your words, recorded at <span class="num">${clock(dec.at)}</span>. The ${n === 1 ? "SPEC mockup below is" : `${n} SPEC mockups below are`} the build spec: the Designer checks the build against ${n === 1 ? "it" : "them"}, and a change that needs a new design comes back here as a new round.</p>`);
+  } else if (dec?.kind === "skipped") {
+    top = verdict("", ICON.skip(), "Design skipped", `<p class="words">“${esc(dec.words)}”</p><p class="vmeta">Your words, recorded at <span class="num">${clock(dec.at)}</span>. Built without mockups.</p>`);
+  } else if (dec?.kind === "none") {
+    top = verdict("", ICON.none(), "No UI change", `<p class="lead">The plan changes no screens. Reason: “${esc(dec.words)}”</p><p class="vmeta">Recorded at <span class="num">${clock(dec.at)}</span>.</p>`);
+  } else if (data.phase === "design") {
+    top = verdict("", ICON.hour("var(--ink-3)"), "Designer at work", `<p class="lead">No mockups yet. Round 1 shows here when the Designer brings it, after a critique pass.</p>`);
+  } else if (["preflight", "planning", "checkpoint"].includes(data.phase)) {
+    top = `<div class="rounds-empty">Design starts after the plan checkpoint. Rounds of mockups show here.</div>`;
+  } else top = `<div class="rounds-empty">No design decision recorded for this run.</div>`;
+
+  // an approval covers each file as shown in the last round before it; a later round that reuses the path is a new version
+  const approved = d => new Set((d?.kind === "approved" ? d.mocks : []).map(m => {
+    const r = rounds.findLast(x => ms(x.at) <= ms(d.at) && x.mocks.some(y => y.path === m.path));
+    return r ? `${r.n}|${m.path}` : "";
+  }));
+  const spec = approved(dec);
+  const before = new Set(decs.slice(0, -1).flatMap(d => [...approved(d)]));
+  const list = rounds.slice().reverse().map(r => {
+    const has = set => r.mocks.some(m => set.has(`${r.n}|${m.path}`));
+    const chip = has(spec) ? `<span class="chip ok"><span class="sq"></span>Approved</span>`
+      : has(before) ? `<span class="chip idle"><span class="sq"></span>Approved before</span>` : "";
+    return `<article class="round"><header class="rh"><span class="rn">Round ${r.n}</span>${chip}<span class="t">${clock(r.at)}</span>${r.score != null ? `<span class="stat">critique ${esc(r.score)}</span>` : ""}</header>
+      ${r.note ? `<p class="rnote">${esc(r.note)}</p>` : ""}<div class="shots">${r.mocks.map(m => shot(m, spec.has(`${r.n}|${m.path}`))).join("")}</div></article>`;
+  }).join("");
+  const seg = ["desktop", "phone"].map(s => `<button data-size="${s}" data-key="size-${s}" aria-pressed="${designSize === s}">${s === "desktop" ? "Desktop" : "Phone"}</button>`).join("");
+  el.innerHTML = `<div class="design${designSize === "phone" ? " phone" : ""}">${top}${rounds.length ? `<div class="dbar"><h2>ROUNDS · NEWEST FIRST</h2>
+    <div class="seg" role="group" aria-label="Preview size"><span>Preview at</span>${seg}</div></div>${list}` : ""}</div>`;
+  // an image that is gone shows the labelled fallback (a file:// page can't check an HTML file the same way)
+  el.querySelectorAll(".shot img").forEach(img => img.addEventListener("error", () => {
+    const a = img.closest(".shot"); a.outerHTML = goneShot(a.dataset.name, a.dataset.path);
+  }, { once: true }));
+}
+
 /* ---------- Events ---------- */
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-tab],[data-agent],[data-scope],[data-show]");
+  const t = e.target.closest("[data-tab],[data-agent],[data-scope],[data-show],[data-size]");
   if (!t) return;
   if (t.dataset.tab) { tab = t.dataset.tab; history.replaceState(null, "", location.search + "#" + tab); }
   if (t.dataset.agent) selected = t.dataset.agent;
   if (t.dataset.scope) msgScope = t.dataset.scope;
   if (t.dataset.show) { tab = "office"; selected = t.dataset.show; }
+  if (t.dataset.size) { designSize = t.dataset.size; try { localStorage.setItem(SIZE_KEY, designSize); } catch {} }
   changed.clear(); render();
 });
 document.querySelector(".tabs").addEventListener("keydown", e => {

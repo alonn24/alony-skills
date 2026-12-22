@@ -3,6 +3,68 @@
   "phase": "building",
   "session": 1,
   "drifts": [],
+  "design": {
+    "rounds": [
+      {
+        "n": 1,
+        "at": "2026-12-16T13:35:53.429Z",
+        "mocks": [
+          {
+            "path": "/home/you/project/.impeccable/mocks/weekly-export/pdf-week-table-v1.html",
+            "url": "file:///home/you/project/.impeccable/mocks/weekly-export/pdf-week-table-v1.html"
+          },
+          {
+            "path": "/home/you/project/.impeccable/mocks/weekly-export/pdf-cover-v1.png",
+            "url": "file:///home/you/project/.impeccable/mocks/weekly-export/pdf-cover-v1.png"
+          }
+        ],
+        "score": 24,
+        "note": "Direction B, Chalkboard. The user asked for a calmer cover and a real empty state."
+      },
+      {
+        "n": 2,
+        "at": "2026-12-16T13:51:53.429Z",
+        "mocks": [
+          {
+            "path": "/home/you/project/.impeccable/mocks/weekly-export/pdf-cover.html",
+            "url": "file:///home/you/project/.impeccable/mocks/weekly-export/pdf-cover.html"
+          },
+          {
+            "path": "/home/you/project/.impeccable/mocks/weekly-export/pdf-week-table.html",
+            "url": "file:///home/you/project/.impeccable/mocks/weekly-export/pdf-week-table.html"
+          },
+          {
+            "path": "/home/you/project/.impeccable/mocks/weekly-export/pdf-empty-week.html",
+            "url": "file:///home/you/project/.impeccable/mocks/weekly-export/pdf-empty-week.html"
+          }
+        ],
+        "score": 31,
+        "note": "Fixed the weekly card contrast (P1) and long child names overflowing the skills list."
+      }
+    ],
+    "decisions": [
+      {
+        "kind": "approved",
+        "at": "2026-12-16T13:55:53.429Z",
+        "round": 2,
+        "words": "Love the chalkboard one. Round 2 is good, go build it.",
+        "mocks": [
+          {
+            "path": "/home/you/project/.impeccable/mocks/weekly-export/pdf-cover.html",
+            "url": "file:///home/you/project/.impeccable/mocks/weekly-export/pdf-cover.html"
+          },
+          {
+            "path": "/home/you/project/.impeccable/mocks/weekly-export/pdf-week-table.html",
+            "url": "file:///home/you/project/.impeccable/mocks/weekly-export/pdf-week-table.html"
+          },
+          {
+            "path": "/home/you/project/.impeccable/mocks/weekly-export/pdf-empty-week.html",
+            "url": "file:///home/you/project/.impeccable/mocks/weekly-export/pdf-empty-week.html"
+          }
+        ]
+      }
+    ]
+  },
   "feature": "Parents dashboard: weekly PDF export",
   "plan": "plans/weekly-export.md",
   "audit": "plans/weekly-export.audit.md",

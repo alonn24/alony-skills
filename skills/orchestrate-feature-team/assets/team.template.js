@@ -6,6 +6,7 @@ window.TEAM = {
   "phase": "preflight",
   "session": 1,
   "drifts": [],
+  "design": { "rounds": [], "decisions": [] },
   "startedAt": "",
   "updatedAt": "",
   "agents": [
