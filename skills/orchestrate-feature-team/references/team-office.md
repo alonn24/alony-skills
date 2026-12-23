@@ -22,6 +22,8 @@ The team is Product's proposal in the plan, approved at the checkpoint. The user
 
 ## Events
 
+A teammate's own current mission follows its `working`, `waiting` and `blocked` status, so the Kanban needs no second call.
+
 | Event | Command |
 |---|---|
 | Phase changes | `T phase --dir <DIR> <preflight\|planning\|checkpoint\|design\|building\|wrapup\|done> [--plan <file>]` (`done` sets every agent done; `building` is refused until a design decision is recorded) |
@@ -30,6 +32,7 @@ The team is Product's proposal in the plan, approved at the checkpoint. The user
 | You brief a teammate | `T agent --dir <DIR> eng --status working --mission m1 --queue none` + `T mission --dir <DIR> m1 --state working` + `T msg --dir <DIR> orch eng "<one-line brief>"` |
 | A teammate starts waiting on another | `T agent --dir <DIR> qa --status waiting --waiting-on eng` |
 | A teammate reports back | `T msg --dir <DIR> eng orch "<one-line report>"` + `T log --dir <DIR> eng "<what it did, e.g. commit a1f3c>"` + `T agent --dir <DIR> eng --status idle --add-tokens <n>` |
+| A teammate goes back to a mission (fix round, follow-up) | `T agent --dir <DIR> eng --status working --mission m1`. Always pass `--mission`: it reopens the done card. Without it the Kanban does not move |
 | A mission is done | `T mission --dir <DIR> m1 --state done` (its owner goes idle with no mission if m1 was its current one) |
 | QA sends work back | `T mission --dir <DIR> m1 --state working --bounce` |
 | Mission with dependencies | `T mission --dir <DIR> m2 --title "..." --owner eng2 --depends m1` (`--depends none` clears) |

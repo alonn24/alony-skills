@@ -49,6 +49,7 @@ const HELP = `Team office: node team.mjs <command> [args]
   agent --dir <dir> <id> [--status <s>] [--mission <id|none>] [--waiting-on <id|none>]
         [--queue <id,id|none>] [--model <m>] [--effort <e>] [--add-tokens <n>] [--compacted]
       status: ${AGENT_STATES.join(" ")}
+      working, waiting and blocked also move the agent's own current mission to that state (a done one reopens).
   mission --dir <dir> <id> [--title <t>] [--owner <agent>] [--state <s>] [--waiting-on <id|none>] [--note <t>] [--bounce] [--depends <id,id|none>]
       Creates the mission when new (needs --title and --owner). state: ${MISSION_STATES.join(" ")}
       --state done sets the owner idle (mission none) when this was its current mission.
@@ -231,6 +232,13 @@ export function run(argv, now = new Date().toISOString()) {
         const w = none(flags["waiting-on"]);
         if (w) { agentOf(d, w); if (w === a.id) fail("an agent can't wait on itself"); }
         a.waitingOn = w;
+      }
+      // the Kanban draws mission state only, so the agent's own current mission moves with it (reopening a done one)
+      const cur = missionOf(d, a.mission);
+      if (cur?.owner === a.id && ["working", "waiting", "blocked"].includes(a.status)
+          && (flags.status || "mission" in flags || "waiting-on" in flags)) {
+        if (cur.state !== a.status) { cur.state = a.status; cur.since = now; }
+        if (a.waitingOn) cur.waitingOn = a.waitingOn; else delete cur.waitingOn;
       }
       if ("queue" in flags) {
         a.queue = flags.queue === "none" ? [] : flags.queue.split(",").map(s => s.trim()).filter(Boolean);
