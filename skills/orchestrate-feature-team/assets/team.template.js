@@ -26,7 +26,7 @@ window.TEAM = {
     {
       "id": "prod",
       "role": "Product",
-      "model": "Opus 5.5",
+      "model": "latest Opus",
       "effort": "high",
       "tokens": 0,
       "status": "idle",

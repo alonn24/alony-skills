@@ -39,7 +39,7 @@ Name the roles you want and that is the team ("add a security reviewer", "two en
 
 | Role | On the team when |
 |---|---|
-| Product | Always (default model Opus, effort high) |
+| Product | Always (default: the latest Opus or a better model, effort high) |
 | Stakeholder | Always (runs on the orchestrator's model) |
 | Engineer | Always |
 | Reviewer | Always (style and security) |

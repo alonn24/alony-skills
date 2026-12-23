@@ -98,7 +98,7 @@ test("init from a feature, phase, session/compact, roster", () => {
   assert.equal(d.feature, "Export");
   assert.equal(d.phase, "preflight");
   assert.equal(d.session, 1);
-  assert.equal(d.agents.find(a => a.id === "prod").model, "Opus 5.5");
+  assert.equal(d.agents.find(a => a.id === "prod").model, "latest Opus");
   assert.ok(d.agents.some(a => a.id === "stk"));
   fails(/--plan or --feature/, "init", "--dir", dir + "-x");
 
@@ -128,7 +128,7 @@ test("init from a feature, phase, session/compact, roster", () => {
   assert.match(team("show", "--dir", dir), /phase=building session=4 compact=prod,rev/);
 
   const r = team("roster", "--dir", dir);
-  assert.match(r, /\| prod \| Product \| Opus 5\.5 \| high \|/);
+  assert.match(r, /\| prod \| Product \| latest Opus \| high \|/);
   assert.match(r, /\| stk \| Stakeholder \| session model \| default \|/);
   fs.rmSync(dir, { recursive: true });
 });
@@ -480,5 +480,24 @@ test("a run already building with an old team.js keeps going", () => {
   team("phase", "--dir", dir, "building");
   team("phase", "--dir", dir, "wrapup");
   assert.equal(state(dir).phase, "wrapup");
+  fs.rmSync(dir, { recursive: true });
+});
+
+test("an agent's current mission follows its status; a done one reopens", () => {
+  const dir = fresh();
+  const m = () => state(dir).missions[0];
+  team("mission", "--dir", dir, "m1", "--title", "Build", "--owner", "eng", "--state", "done");
+  team("agent", "--dir", dir, "eng", "--status", "working", "--mission", "m1");
+  assert.equal(m().state, "working");
+  team("agent", "--dir", dir, "eng", "--status", "waiting", "--waiting-on", "rev");
+  assert.deepEqual([m().state, m().waitingOn], ["waiting", "rev"]);
+  team("agent", "--dir", dir, "eng", "--status", "blocked");
+  assert.equal(m().state, "blocked");
+  team("agent", "--dir", dir, "eng", "--status", "working");
+  assert.deepEqual([m().state, m().waitingOn], ["working", undefined]);
+  team("agent", "--dir", dir, "eng", "--status", "idle");
+  assert.equal(m().state, "working", "idle leaves the card: only mission --state done closes it");
+  team("agent", "--dir", dir, "rev", "--status", "waiting", "--mission", "m1");
+  assert.equal(m().state, "working", "someone else's mission is not moved");
   fs.rmSync(dir, { recursive: true });
 });
