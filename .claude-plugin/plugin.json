@@ -1,0 +1,6 @@
+{
+  "name": "alony-skills",
+  "version": "0.1.0",
+  "description": "orchestrate-feature-team, with a banner above the prompt for its Team office",
+  "types": "./types/index.d.ts"
+}

@@ -25,14 +25,17 @@ orchestrate-feature-team's Team office script also needs Node 18 or later, the s
 # 1. superpowers (a Claude Code plugin)
 claude plugin install superpowers@claude-plugins-official
 
-# 2. this repo's skills
-npx skills add -g alonn24/alony-skills
+# 2. this repo, as a plugin: the skills and the Team office banner
+claude plugin marketplace add alonn24/alony-skills
+claude plugin install alony-skills@alony-skills
 
 # 3. impeccable, for any plan that changes UI
 npx skills add -g pbakaus/impeccable
 ```
 
-Restart Claude Code afterwards so it loads the new skills. Inside a session, `/plugin install superpowers@claude-plugins-official` does the same as step 1.
+Restart Claude Code afterwards. Inside a session, `/plugin install alony-skills --marketplace alonn24/alony-skills` does the same as step 2. If you installed the skill with `npx` or a link before, remove that copy so you don't have it twice: `npx skills remove -g orchestrate-feature-team`, or delete the link.
+
+Once a Team office exists, a banner above the prompt shows the feature name, an **Office** button that opens the page, and a **Team Status** button that lists the members on a task. It needs macOS or Linux and a Claude Code version that supports mods.
 
 ### Other agents (Codex, Cursor, ...)
 
@@ -43,11 +46,14 @@ npx skills add -g pbakaus/impeccable   # for plans that change UI
 
 ### From a local clone
 
+This installs the skills only, without the banner.
+
 ```sh
 git clone https://github.com/alonn24/alony-skills.git
 npx skills add -g ./alony-skills
-# or link one skill by hand:
-ln -s "$PWD/alony-skills/skills/orchestrate-feature-team" ~/.claude/skills/
+# or link one skill by hand: into .agents, then from .claude
+ln -s "$PWD/alony-skills/skills/orchestrate-feature-team" ~/.agents/skills/
+ln -s ../../.agents/skills/orchestrate-feature-team ~/.claude/skills/
 ```
 
 Install superpowers (and impeccable, for UI work) as above.
@@ -55,7 +61,7 @@ Install superpowers (and impeccable, for UI work) as above.
 ### Check
 
 ```sh
-claude plugin list | grep superpowers
+claude plugin list | grep -E "superpowers|alony-skills"
 npx skills list -g | grep -E "orchestrate-feature-team|impeccable"
 ```
 
@@ -63,8 +69,10 @@ npx skills list -g | grep -E "orchestrate-feature-team|impeccable"
 
 ```
 skills/<name>/              one folder per skill: SKILL.md, README.md, assets
+hooks/, types/              the Team office banner (a Claude Code mod) and its test
+.claude-plugin/             plugin and marketplace manifests
 PRODUCT.md, DESIGN.md       product and design notes for the Team office page
 .impeccable/                design tooling state (not installed)
 ```
 
-Only `skills/` is installed; everything else is for working on the skills.
+`npx skills add` installs only `skills/`. The Claude Code plugin also loads `hooks/`. Everything else is for working on the skills.

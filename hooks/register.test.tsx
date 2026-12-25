@@ -1,6 +1,6 @@
 import { expect, mock, test } from 'claude-code/testing'
 
-const BAND = { plugin: 'office-banner', surface: 'desktop', component: 'AbovePrompt', props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 10, bodyColumns: 80, scroll: {} as never, view: {} as never } } as const
+const BAND = { plugin: 'alony-skills', surface: 'desktop', component: 'AbovePrompt', props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 10, bodyColumns: 80, scroll: {} as never, view: {} as never } } as const
 
 const TEAM = {
   feature: 'Weekly export',

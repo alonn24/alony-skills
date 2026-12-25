@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-const isOpen = atom({ plugin: 'office-banner', key: 'isOpen' } as const, false)
+const isOpen = atom({ plugin: 'alony-skills', key: 'isOpen' } as const, false)
 
 type Team = {
   feature?: string
