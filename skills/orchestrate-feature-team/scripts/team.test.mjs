@@ -12,6 +12,15 @@ const CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "team.mjs");
 const team = (...args) => execFileSync("node", [CLI, ...args], { encoding: "utf8" });
 const state = dir => JSON.parse(fs.readFileSync(path.join(dir, "team.js"), "utf8").replace(/^window\.TEAM = /, "").replace(/;\s*$/, ""));
 
+test("the office records the session that last wrote it", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "team-test-"));
+  const as = (id, ...args) => execFileSync("node", [CLI, ...args], { env: { ...process.env, CLAUDE_CODE_SESSION_ID: id } });
+  as("one", "init", "--feature", "x", "--dir", dir);
+  assert.equal(state(dir).sessionId, "one");
+  as("two", "log", "--dir", dir, "orch", "resumed");
+  assert.equal(state(dir).sessionId, "two");
+});
+
 test("a run from init to done", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "team-test-"));
   const out = team("init", "--plan", "plans/export.md", "--roles", "eng,rev,dba,sec:Security reviewer", "--dir", dir);

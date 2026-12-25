@@ -87,6 +87,8 @@ export function readState(dir) {
 
 export function writeState(dir, data, now = new Date().toISOString()) {
   data.updatedAt = now;
+  // The Claude Code session running this office, so the plugin's banner shows each session only its own.
+  if (process.env.CLAUDE_CODE_SESSION_ID) data.sessionId = process.env.CLAUDE_CODE_SESSION_ID;
   const file = path.join(dir, "team.js"), tmp = file + ".tmp";
   fs.writeFileSync(tmp, PREFIX + JSON.stringify(data, null, 2) + ";\n");
   fs.renameSync(tmp, file); // atomic: the page never reads a half-written file

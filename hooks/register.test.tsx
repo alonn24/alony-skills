@@ -3,6 +3,7 @@ import { expect, mock, test } from 'claude-code/testing'
 const BAND = { plugin: 'alony-skills', surface: 'desktop', component: 'AbovePrompt', props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 10, bodyColumns: 80, scroll: {} as never, view: {} as never } } as const
 
 const TEAM = {
+  sessionId: 'me',
   feature: 'Weekly export',
   agents: [
     { id: 'eng', role: 'Engineer', status: 'working', mission: 'm1' },
@@ -12,15 +13,17 @@ const TEAM = {
   missions: [{ id: 'm1', title: 'Build the PDF' }],
 }
 
-test('the button opens the newest office', async ($, on) => {
+test('the button opens the newest office of this session', async ($, on) => {
   const ran: (readonly string[])[] = []
+  on('session.id', () => ({ value: 'me' }))
+  on('fs.read', (_, e) => ({ value: `window.TEAM = ${JSON.stringify({ ...TEAM, sessionId: e.path.includes('other') ? 'them' : 'me' })};\n` }))
   on('env.get', () => ({ value: '/t/' }))
   on('ui.render', ($, e) => {
     const { Box } = $.ui.resolve(e)
     return <Box />
   })
-  on('fs.list', () => ({ value: ['old', 'new one'].map(name => ({ name, kind: 'dir' as const, size: 0, mtimeMs: 0, isLink: false })) }))
-  on('fs.stat', (_, e) => ({ value: { kind: 'file' as const, size: 1, mtimeMs: e.path.includes('new one') ? 2 : 1, isLink: false, version: 1 } }))
+  on('fs.list', () => ({ value: ['old', 'new one', 'other session'].map(name => ({ name, kind: 'dir' as const, size: 0, mtimeMs: 0, isLink: false })) }))
+  on('fs.stat', (_, e) => ({ value: { kind: 'file' as const, size: 1, mtimeMs: e.path.includes('other') ? 3 : e.path.includes('new one') ? 2 : 1, isLink: false, version: 1 } }))
   on('process.run', (_, e) => {
     ran.push(e.argv)
     return { value: { exitCode: 0, stdout: 'Darwin\n', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
@@ -37,6 +40,7 @@ test('Team Status lists only busy members and follows team.js', async ($, on) =>
   const clock = mock.clock(on)
   let team = TEAM
   let at = 1
+  on('session.id', () => ({ value: 'me' }))
   on('env.get', () => ({ value: '/t/' }))
   on('fs.list', () => ({ value: [{ name: 'a', kind: 'dir' as const, size: 0, mtimeMs: 0, isLink: false }] }))
   on('fs.stat', () => ({ value: { kind: 'file' as const, size: 1, mtimeMs: at, isLink: false, version: 1 } }))

@@ -35,7 +35,7 @@ npx skills add -g pbakaus/impeccable
 
 Restart Claude Code afterwards. Inside a session, `/plugin install alony-skills --marketplace alonn24/alony-skills` does the same as step 2. If you installed the skill with `npx` or a link before, remove that copy so you don't have it twice: `npx skills remove -g orchestrate-feature-team`, or delete the link.
 
-Once a Team office exists, a banner above the prompt shows the feature name, an **Office** button that opens the page, and a **Team Status** button that lists the members on a task. It needs macOS or Linux and a Claude Code version that supports mods.
+Once this session is running a Team office, a banner above the prompt shows the feature name, an **Office** button that opens the page, and a **Team Status** button that lists the members on a task. It needs macOS or Linux and a Claude Code version that supports mods.
 
 ### Other agents (Codex, Cursor, ...)
 
